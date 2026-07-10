@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>豆法星球 &#x1F31F; 知识宇宙</title>
+<style>
+@import url('https://fonts.loli.net/css2?family=ZCOOL+QingKe+HuangYou&amp;family=Ma+Shan+Zheng&amp;display=swap');
+/* Use Ma Shan Zheng for logo (system KaiTi as fallback) */
+@font-face{font-family:'Ma Shan Zheng';src:local('STKaiti'),local('KaiTi'),local('PingFang SC');unicode-range:U+4E00-9FFF;}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'PingFang SC','Microsoft YaHei','Hiragino Sans GB',-apple-system,sans-serif;}
+body{
+  font-family:-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  background:radial-gradient(ellipse at 50% 20%,#0f1729 0%,#080b16 100%);
+  color:#d0daf0;min-height:100vh;overflow-x:hidden;position:relative;
+  display:flex;flex-direction:column;justify-content:center;
+}
+#starfield{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+#shootingStars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;}
+
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;opacity:0.12;filter:blur(60px);animation:orb-drift 20s ease-in-out infinite;}
+.orb-1{width:500px;height:500px;background:#f6d365;top:-150px;right:5%;}
+.orb-2{width:450px;height:450px;background:#f093fb;bottom:-120px;left:5%;animation-delay:-7s;}
+.orb-3{width:400px;height:400px;background:#7ac7c4;top:50%;right:-120px;animation-delay:-14s;}
+@keyframes orb-drift{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(30px,-40px) scale(1.1);}66%{transform:translate(-20px,30px) scale(0.95);}}
+
+header{position:relative;z-index:20;text-align:center;padding-top:24px;}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:10px;}
+.logo-emoji{font-size:3.6rem;animation:spin-star 10s linear infinite;filter:drop-shadow(0 0 25px rgba(255,200,50,0.3));}
+@keyframes spin-star{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+
+/* Force same rendering as Chrome: set fallback font for logo text */
+.logo-text{font-family:'ZCOOL QingKe HuangYou','Ma Shan Zheng','STKaiti','KaiTi','Hiragino Sans GB','PingFang SC',cursive;font-size:5.5rem;font-weight:400;letter-spacing:10px;
+  background:linear-gradient(135deg,#f6d365 0%,#fda085 35%,#f093fb 60%,#d4fc79 85%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% 200%;animation:gradient-shift 10s ease-in-out infinite;
+  line-height:1.2;
+}
+@keyframes gradient-shift{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.logo-sub{font-family:'ZCOOL QingKe HuangYou','Ma Shan Zheng','STKaiti',cursive;font-size:1.2rem;color:#2a3a5a;letter-spacing:12px;margin-top:2px;}
+
+.welcome{position:relative;z-index:20;text-align:center;margin-top:6px;}
+.welcome h2{font-size:1.4rem;font-weight:400;color:#4a6a8a;letter-spacing:5px;line-height:1.4;}
+.welcome h2 .highlight{background:linear-gradient(135deg,#f6d365,#fda085);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:700;}
+.welcome .subline{font-size:0.9rem;color:#2a3a5a;letter-spacing:5px;margin-top:3px;}
+.welcome .subline .dot{color:#3a4a6a;}
+
+.galaxy{position:relative;z-index:20;max-width:1000px;margin:14px auto 0;padding:0 20px;}
+.planet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+
+.planet-card{
+  position:relative;cursor:pointer;
+  background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);
+  border-radius:22px;padding:24px 24px;
+  display:flex;align-items:center;gap:18px;
+  text-align:left;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  overflow:hidden;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.planet-card::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:22px;opacity:0;transition:opacity 0.4s;background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0));pointer-events:none;}
+.planet-card:hover{transform:translateY(-6px) scale(1.02);border-color:rgba(255,255,255,0.12);box-shadow:0 12px 50px rgba(0,0,0,0.5);}
+.planet-card:hover::before{opacity:1;}
+
+.planet-icon{
+  width:76px;height:76px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0;position:relative;overflow:hidden;
+  transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.planet-card:hover .planet-icon{transform:scale(1.12) rotate(8deg);}
+
+/* Moon (搜索星) */
+.card-search .planet-icon{background:radial-gradient(circle at 35% 30%,#d4fc79,#7bc47f);box-shadow:0 0 20px rgba(150,230,161,0.25),inset 0 -8px 20px rgba(0,0,0,0.3);}
+.card-search .planet-icon::after{content:'';position:absolute;width:100%;height:100%;background:radial-gradient(circle at 20% 25%,rgba(255,255,255,0.25) 0%,transparent 50%);pointer-events:none;}
+.card-search .planet-icon .crater{position:absolute;border-radius:50%;background:rgba(0,0,0,0.1);box-shadow:inset 2px 2px 4px rgba(0,0,0,0.15);}
+.card-search .planet-icon .crater-1{width:18px;height:18px;top:14px;left:16px;}
+.card-search .planet-icon .crater-2{width:14px;height:14px;top:42px;left:44px;}
+.card-search .planet-icon .crater-3{width:10px;height:10px;top:26px;right:14px;}
+.card-search .planet-icon .crater-4{width:8px;height:8px;bottom:18px;left:22px;}
+
+/* Gas giant (模板星) */
+.card-templates .planet-icon{background:radial-gradient(circle at 35% 30%,#f6d365,#e8a040);box-shadow:0 0 20px rgba(246,211,101,0.25),inset 0 -8px 20px rgba(0,0,0,0.25);}
+.card-templates .planet-icon::after{content:'';position:absolute;width:100%;height:100%;background:repeating-linear-gradient(0deg,rgba(232,160,64,0.3) 0px,rgba(246,211,101,0.1) 4px,rgba(200,130,40,0.2) 8px,rgba(246,211,101,0.05) 12px,rgba(232,160,64,0.3) 16px);pointer-events:none;}
+.card-templates .planet-icon .band-spot{position:absolute;width:22px;height:14px;border-radius:50%;background:rgba(200,80,40,0.4);top:28px;left:45px;box-shadow:0 0 6px rgba(200,80,40,0.2);}
+
+/* Earth (笔记星) */
+.card-notes .planet-icon{background:radial-gradient(circle at 35% 30%,#f6d365,#f093fb);box-shadow:0 0 20px rgba(240,147,251,0.25),inset 0 -8px 20px rgba(0,0,0,0.2);}
+.card-notes .planet-icon .continent{position:absolute;border-radius:50%;background:rgba(150,100,200,0.3);}
+.card-notes .planet-icon .cont-1{width:28px;height:16px;top:20px;left:22px;border-radius:40% 60% 30% 70%;}
+.card-notes .planet-icon .cont-2{width:20px;height:12px;top:48px;left:40px;border-radius:50% 30% 60% 40%;}
+.card-notes .planet-icon .cont-3{width:14px;height:8px;top:16px;right:16px;border-radius:60% 40% 50% 50%;}
+
+/* Mars (案件星) */
+.card-cases .planet-icon{background:radial-gradient(circle at 35% 30%,#ee9ca7,#c44a5a);box-shadow:0 0 20px rgba(196,74,90,0.25),inset 0 -8px 20px rgba(0,0,0,0.3);}
+.card-cases .planet-icon::after{content:'';position:absolute;width:100%;height:100%;background:radial-gradient(circle at 60% 40%,rgba(255,255,255,0.1) 0%,transparent 40%),radial-gradient(circle at 25% 70%,rgba(255,255,255,0.06) 0%,transparent 30%);pointer-events:none;}
+.card-cases .planet-icon .valley{position:absolute;width:34px;height:6px;background:rgba(160,40,50,0.4);border-radius:50%;}
+.card-cases .planet-icon .val-1{top:34px;left:18px;transform:rotate(-10deg);}
+.card-cases .planet-icon .val-2{top:56px;left:30px;width:26px;transform:rotate(5deg);}
+
+/* Icy ring (法规星) */
+.card-statutes .planet-icon{background:radial-gradient(circle at 35% 30%,#7ac7c4,#4a9a9a);box-shadow:0 0 20px rgba(122,199,196,0.25),inset 0 -8px 20px rgba(0,0,0,0.2);}
+.card-statutes .planet-icon::before{content:'';position:absolute;top:-4px;left:-4px;right:-4px;bottom:-4px;border-radius:50%;border:2px solid rgba(180,230,220,0.2);clip-path:polygon(0% 40%,100% 35%,100% 55%,0% 60%);transform:rotate(-20deg);pointer-events:none;}
+.card-statutes .planet-icon::after{content:'';position:absolute;width:100%;height:100%;background:radial-gradient(circle at 25% 25%,rgba(255,255,255,0.3) 0%,transparent 50%);pointer-events:none;}
+.card-statutes .planet-icon .ice-crack{position:absolute;width:14px;height:2px;background:rgba(200,240,240,0.3);border-radius:50%;}
+.card-statutes .planet-icon .ice-1{top:26px;left:28px;width:20px;transform:rotate(15deg);}
+.card-statutes .planet-icon .ice-2{top:50px;left:44px;width:12px;}
+
+/* Saturn (日历星) */
+.card-calendar .planet-icon{background:radial-gradient(circle at 35% 30%,#f6d365,#ee9ca7);box-shadow:0 0 20px rgba(238,156,167,0.25),inset 0 -8px 20px rgba(0,0,0,0.2);}
+.card-calendar .planet-icon .ring{position:absolute;top:50%;left:50%;width:120%;height:40%;border-radius:50%;border:2px solid rgba(246,211,101,0.25);transform:translate(-50%,-50%) rotate(-20deg);pointer-events:none;box-shadow:0 0 6px rgba(246,211,101,0.1);}
+.card-calendar .planet-icon .ring-2{width:110%;height:30%;border-color:rgba(238,156,167,0.2);border-width:1.5px;box-shadow:none;}
+.card-calendar .planet-icon::after{content:'';position:absolute;width:100%;height:100%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,0.2) 0%,transparent 40%);pointer-events:none;}
+
+.planet-info{flex:1;min-width:0;}
+.planet-name{font-size:1.4rem;font-weight:700;letter-spacing:2px;transition:color 0.3s;}
+.planet-sub{font-size:0.75rem;color:#3a4a6a;letter-spacing:1px;margin-top:3px;transition:color 0.3s;}
+.planet-card:hover .planet-name{color:#e0eaf0;}
+.planet-card:hover .planet-sub{color:#5a7a9a;}
+
+.stats-bar{
+  margin-top:22px;padding:18px 24px;
+  background:rgba(255,255,255,0.015);border-radius:18px;
+  border:1px solid rgba(255,255,255,0.03);
+  display:flex;justify-content:center;gap:30px;flex-wrap:wrap;
+}
+.stat-item{text-align:center;}
+.stat-num{font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,#e0eaf0,#8892b0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.stat-label{font-size:0.75rem;color:#3a4a6a;letter-spacing:1px;margin-top:2px;}
+
+footer{position:relative;z-index:20;text-align:center;padding:14px 20px;}
+footer p{font-size:0.7rem;color:#2a3a5a;letter-spacing:4px;}
+
+.floating-label{position:fixed;z-index:2;pointer-events:none;font-size:0.7rem;color:rgba(150,230,161,0.05);letter-spacing:8px;animation:float-label 30s linear infinite;white-space:nowrap;}
+@keyframes float-label{0%{transform:translateY(0) rotate(0deg);opacity:0.03;}50%{opacity:0.07;}100%{transform:translateY(-200px) rotate(5deg);opacity:0.01;}}
+
+@media(max-width:768px){
+  .logo-text{font-size:4rem;letter-spacing:6px;}
+  .logo-emoji{font-size:3.2rem;}
+  .galaxy{max-width:100%;padding:0 14px;}
+  .planet-card{padding:22px 20px;gap:16px;}
+  .planet-icon{width:68px;height:68px;}
+  .planet-name{font-size:1.3rem;}
+}
+@media(max-width:500px){
+  .planet-grid{grid-template-columns:repeat(2,1fr);gap:14px;}
+  .planet-card{padding:18px 16px;gap:14px;}
+  .planet-icon{width:56px;height:56px;}
+  .planet-name{font-size:1rem;}
+  .planet-sub{font-size:0.65rem;}
+  .welcome h2{font-size:1.2rem;}
+  .stats-bar{gap:16px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<canvas id="shootingStars"></canvas>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="floating-label" style="top:12%;left:3%;">合同 诉讼 代理 证据 上诉 保全 调解 仲裁 执行 答辩</div>
+<div class="floating-label" style="bottom:15%;right:4%;animation-delay:-12s;">起诉状 答辩状 申请书 代理词 上诉状</div>
+
+<header>
+  <div class="logo-row">
+    <span class="logo-emoji">&#x1F31F;</span>
+    <span class="logo-text">豆法星球</span>
+  </div>
+  <div class="logo-sub">Doufa · Planet</div>
+</header>
+
+<div class="welcome">
+  <h2>欢迎回来，<span id="userDisplay">女王陛下</span> <span class="highlight">&#x1F451;</span></h2>
+  <div class="subline"><span class="dot">&#x2726;</span> 知识为径 &ensp; 星辰为证 <span class="dot">&#x2726;</span> <span style="margin-left:14px;font-size:0.65rem;color:#2a3a5a;cursor:pointer;" onclick="logout()">退出</span></div>
+</div>
+
+<div class="galaxy">
+  <div class="planet-grid" id="planetGrid"></div>
+  <div class="stats-bar" id="statsBar"></div>
+</div>
+
+<footer><p>&#x1F30C; 在知识宇宙中航行 &#x2728;</p></footer>
+
+<script>
+(function(){var c=document.getElementById('starfield'),ctx=c.getContext('2d');var stars=[];function resize(){c.width=innerWidth;c.height=document.body.scrollHeight;stars=Array.from({length:500},function(){return{x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.8+0.2,a:Math.random()*0.7+0.2,s:Math.random()*0.25+0.02};});}function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(function(s){s.y+=s.s;if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle='rgba(200,220,255,'+s.a+')';ctx.fill();});requestAnimationFrame(draw);}addEventListener('resize',resize);resize();draw();})();
+
+var sc=document.getElementById('shootingStars'),stx=sc.getContext('2d');var shooting=[];function initShooting(){sc.width=innerWidth;sc.height=document.body.scrollHeight;shooting=[];for(var i=0;i<6;i++)shooting.push(function(d){return{x:Math.random()*sc.width*1.5,y:Math.random()*sc.height*0.35,life:0,maxLife:Math.random()*40+30,delayFrames:Math.floor(d*60),speed:Math.random()*4+3}}(i*5));}function drawShooting(){stx.clearRect(0,0,sc.width,sc.height);shooting.forEach(function(s){if(s.delayFrames>0){s.delayFrames--;return;}s.life++;if(s.life>s.maxLife){Object.assign(s,function(d){return{x:Math.random()*sc.width*1.5,y:Math.random()*sc.height*0.35,life:0,maxLife:Math.random()*40+30,delayFrames:0,speed:Math.random()*4+3}}(0));}var t=s.life/s.maxLife;var dx=-s.speed,dy=s.speed*0.6;stx.beginPath();stx.moveTo(s.x,s.y);var len=80*(1-t);stx.lineTo(s.x+dx*len,s.y+dy*len);stx.strokeStyle='rgba(255,255,255,'+((1-t)*0.4)+')';stx.lineWidth=1.5;stx.stroke();s.x+=dx;s.y+=dy;});requestAnimationFrame(drawShooting);}addEventListener('resize',initShooting);initShooting();drawShooting();
+
+var PLANETS=[
+  {key:'search',name:'搜索星',sub:'全域穿透 &#x1F50D;',emoji:'&#x1F50D;',cls:'card-search',
+    t:'<div class="crater crater-1"></div><div class="crater crater-2"></div><div class="crater crater-3"></div><div class="crater crater-4"></div>'},
+  {key:'templates',name:'模板星',sub:'文书工坊 &#x1F4CB;',emoji:'&#x1F4CB;',cls:'card-templates',
+    t:'<div class="band-spot"></div>'},
+  {key:'notes',name:'笔记星',sub:'办案手记 &#x1F4DD;',emoji:'&#x1F4DD;',cls:'card-notes',
+    t:'<div class="continent cont-1"></div><div class="continent cont-2"></div><div class="continent cont-3"></div>'},
+  {key:'cases',name:'案件星',sub:'案件管理 &#x2696;&#xFE0F;',emoji:'&#x2696;&#xFE0F;',cls:'card-cases',
+    t:'<div class="valley val-1"></div><div class="valley val-2"></div>'},
+  {key:'statutes',name:'法规星',sub:'法条库 &#x1F4DC;',emoji:'&#x1F4DC;',cls:'card-statutes',
+    t:'<div class="ice-crack ice-1"></div><div class="ice-crack ice-2"></div>'},
+  {key:'calendar',name:'日历星',sub:'日程节点 &#x1F4C5;',emoji:'&#x1F4C5;',cls:'card-calendar',
+    t:'<div class="ring"></div><div class="ring ring-2"></div>'},
+];
+
+function build(){var g=document.getElementById('planetGrid');var h='';PLANETS.forEach(function(p){h+='<div class="planet-card '+p.cls+'" onclick="window.location.href=\'pages/'+p.key+'.html\'">';h+='<div class="planet-icon">'+p.t+'<span style="position:relative;z-index:3;font-size:1.6rem;">'+p.emoji+'</span></div>';h+='<div class="planet-info"><div class="planet-name">'+p.name+'</div><div class="planet-sub">'+p.sub+'</div></div></div>';});g.innerHTML=h;}
+build();
+
+function loadStats(){var s={notes:0,statutes:0,cases:0,templates:0,calendar:0};try{var d=JSON.parse(localStorage.getItem('doufa_data')||'{}');s.notes=(d.notes||[]).length;s.statutes=(d.statutes||[]).length;s.cases=(d.cases||[]).length;s.templates=(d.templates||[]).length;}catch(e){}try{var cd=JSON.parse(localStorage.getItem('doufa_calendar_data')||'{}');s.calendar=(cd.events||[]).length;}catch(e){}return s;}
+function renderStats(){var bar=document.getElementById('statsBar');var stats=loadStats();var total=0;for(var k in stats)total+=stats[k];var h='<div class="stat-item"><div class="stat-num">'+total+'</div><div class="stat-label">&#x1F30C; 总条目</div></div>';
+[['&#x1F4DD;','笔记',stats.notes],['&#x1F4DC;','法规',stats.statutes],['&#x2696;&#xFE0F;','案件',stats.cases],['&#x1F4CB;','模板',stats.templates],['&#x1F4C5;','日程',stats.calendar]].forEach(function(i){h+='<div class="stat-item"><div class="stat-num">'+i[2]+'</div><div class="stat-label">'+i[0]+' '+i[1]+'</div></div>';});bar.innerHTML=h;}
+renderStats();
+
+// ===== Auth check =====
+(function(){
+  var cur=null;
+  try{cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');}catch(e){}
+  if(!cur||!cur.username){
+    window.location.href='login.html';
+    return;
+  }
+  document.getElementById('userDisplay').textContent=cur.username;
+})();
+
+function logout(){
+  try{
+    var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'{}');
+    var sessions=JSON.parse(localStorage.getItem('doufa_sessions')||'{}');
+    if(cur.sessionId) delete sessions[cur.sessionId];
+    localStorage.setItem('doufa_sessions',JSON.stringify(sessions));
+  }catch(e){}
+  localStorage.removeItem('doufa_current_session');
+  localStorage.removeItem('doufa_current_user');
+  window.location.href='login.html';
+}
+</script>
+</body>
+</html>

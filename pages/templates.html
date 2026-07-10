@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模板星 — 豆法星球</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0b0e1a;color:#e0e6f0;min-height:100vh;}
+#starfield{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+.nav-bar{position:fixed;top:0;left:0;width:100%;z-index:50;background:rgba(11,14,26,0.88);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,0.05);padding:10px 20px;display:flex;align-items:center;gap:12px;}
+.nav-back{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#8892b0;padding:6px 16px;border-radius:20px;cursor:pointer;font-size:0.8rem;text-decoration:none;}
+.nav-back:hover{background:rgba(255,255,255,0.1);color:#e0e6f0;}
+.nav-title{font-size:0.9rem;font-weight:600;color:#e0e6f0;letter-spacing:2px;}
+.nav-meta{font-size:0.75rem;color:#3a4a6a;margin-left:auto;}
+
+.planet-hero{position:relative;z-index:10;padding:70px 20px 16px;text-align:center;}
+.planet-hero .big-icon{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin:0 auto 8px;background:radial-gradient(circle at 30% 30%,#f6d365,#fda085);box-shadow:0 0 40px rgba(246,211,101,0.2);}
+.planet-hero h1{font-size:1.4rem;font-weight:700;letter-spacing:3px;}
+.planet-hero .desc{font-size:0.75rem;color:#5a6a8a;letter-spacing:2px;margin-top:3px;}
+
+.content{position:relative;z-index:10;max-width:960px;margin:0 auto;padding:0 14px 80px;}
+
+/* Toolbar */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.search-bar{display:flex;align-items:center;gap:8px;flex:1;min-width:160px;}
+.search-bar input{flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;color:#e0e6f0;padding:9px 14px;font-size:0.85rem;font-family:inherit;outline:none;width:100%;}
+.search-bar input:focus{border-color:#f6d365;}
+.search-bar input::placeholder{color:#3a4a6a;}
+.btn-gold{background:linear-gradient(135deg,#f6d365,#fda085);border:none;color:#0b0e1a;font-weight:700;padding:7px 18px;border-radius:10px;cursor:pointer;font-size:0.82rem;white-space:nowrap;}
+.btn-gold:hover{opacity:0.85;}
+.btn-ghost{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#8892b0;padding:7px 16px;border-radius:10px;cursor:pointer;font-size:0.78rem;white-space:nowrap;}
+.btn-ghost:hover{background:rgba(255,255,255,0.1);color:#e0e6f0;}
+.btn-danger{background:rgba(200,60,60,0.15);border:1px solid rgba(200,60,60,0.3);color:#ee9ca7;padding:5px 12px;border-radius:8px;cursor:pointer;font-size:0.72rem;}
+.btn-danger:hover{background:rgba(200,60,60,0.25);}
+
+/* Category chips */
+.cat-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;-webkit-overflow-scrolling:touch;}
+.cat-row::-webkit-scrollbar{height:3px;}
+.cat-row::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px;}
+.cat-chip{flex-shrink:0;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.05);color:#5a6a8a;padding:6px 16px;border-radius:20px;cursor:pointer;font-size:0.78rem;transition:all 0.2s;white-space:nowrap;}
+.cat-chip:hover{background:rgba(255,255,255,0.06);color:#8892b0;}
+.cat-chip.active{background:rgba(246,211,101,0.12);border-color:rgba(246,211,101,0.3);color:#f6d365;font-weight:600;}
+
+/* Template list */
+.tpl-list{display:flex;flex-direction:column;gap:6px;}
+.tpl-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:12px;padding:12px 16px;transition:all 0.2s;}
+.tpl-item:hover{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08);}
+.tpl-icon{font-size:1.4rem;flex-shrink:0;width:32px;text-align:center;}
+.tpl-info{flex:1;min-width:0;}
+.tpl-name{font-size:0.9rem;font-weight:600;}
+.tpl-meta{font-size:0.68rem;color:#3a4a6a;margin-top:1px;}
+.tpl-actions{display:flex;gap:6px;flex-shrink:0;}
+.tpl-actions button{background:rgba(255,255,255,0.05);border:none;color:#5a6a8a;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:0.72rem;}
+.tpl-actions button:hover{background:rgba(255,255,255,0.12);color:#e0e6f0;}
+
+/* Upload zone */
+.upload-zone{border:2px dashed rgba(255,255,255,0.1);border-radius:16px;padding:40px 20px;text-align:center;cursor:pointer;transition:all 0.3s;margin-bottom:14px;}
+.upload-zone:hover,.upload-zone.dragover{border-color:#f6d365;background:rgba(246,211,101,0.03);}
+.upload-zone .upload-icon{font-size:2.8rem;margin-bottom:8px;}
+.upload-zone p{font-size:0.85rem;color:#5a6a8a;line-height:1.6;}
+.upload-zone .hint{font-size:0.7rem;color:#3a4a6a;margin-top:4px;}
+.upload-zone input{display:none;}
+
+/* Empty state */
+.empty-state{text-align:center;padding:60px 20px;}
+
+/* Overlay / Panel */
+.overlay{display:none;position:fixed;z-index:100;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;}
+.overlay.active{display:flex;}
+.panel{background:#131827;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:28px;max-width:620px;width:92%;max-height:85vh;overflow-y:auto;position:relative;animation:panel-in 0.25s ease-out;}
+@keyframes panel-in{from{opacity:0;transform:scale(0.92) translateY(15px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.panel-close{position:absolute;top:14px;right:18px;background:none;border:none;color:#5a6a8a;font-size:1.4rem;cursor:pointer;}
+.panel-close:hover{color:#fff;}
+.panel-title{font-size:1.15rem;font-weight:700;margin-bottom:14px;letter-spacing:1px;}
+
+.form-group{margin-bottom:10px;}
+.form-group label{display:block;font-size:0.7rem;color:#5a6a8a;margin-bottom:3px;letter-spacing:1px;}
+input,textarea,select{background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#e0e6f0;padding:9px 14px;font-family:inherit;font-size:0.85rem;width:100%;outline:none;}
+input:focus,textarea:focus,select:focus{border-color:#f6d365;}
+textarea{min-height:70px;resize:vertical;line-height:1.5;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.actions{display:flex;gap:10px;margin-top:14px;justify-content:flex-end;}
+
+/* File info in list */
+.file-size{font-size:0.65rem;color:#3a4a6a;}
+.file-badge{background:rgba(246,211,101,0.08);color:#f6d365;padding:2px 8px;border-radius:5px;font-size:0.62rem;margin-left:6px;}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px;}
+.hidden{display:none !important;}
+@media(max-width:640px){.form-row{grid-template-columns:1fr;}.panel{padding:20px;}}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<div class="nav-bar">
+  <a class="nav-back" href="../index.html">&larr; 返回</a>
+  <span class="nav-title">&#x1F4CB; 模板星</span>
+  <span class="nav-meta">金星 · 文档工坊</span>
+</div>
+
+<div class="planet-hero">
+  <div class="big-icon">&#x1F4CB;</div>
+  <h1>模板星</h1>
+  <div class="desc">上传文档 · 分类收藏 · 随时查阅</div>
+</div>
+
+<div class="content" id="contentArea"></div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <button class="panel-close" onclick="closeOverlay()">&times;</button>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<script>
+// ===== Starfield =====
+(function(){var c=document.getElementById('starfield'),ctx=c.getContext('2d');var s=[];
+function r(){c.width=innerWidth;c.height=document.body.scrollHeight+100;s=Array.from({length:250},function(){return{x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.3,a:Math.random()*0.6+0.15,sp:Math.random()*0.25+0.03};});}
+function d(){ctx.clearRect(0,0,c.width,c.height);s.forEach(function(t){t.y+=t.sp;if(t.y>c.height){t.y=0;t.x=Math.random()*c.width}ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+t.a+')';ctx.fill()});requestAnimationFrame(d)}
+addEventListener('resize',r);r();d();})();
+
+// ===== Auth check =====
+(function(){try{var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');if(!cur||!cur.username){window.location.href='../login.html';}}catch(e){window.location.href='../login.html';}})();
+
+// ===== Data =====
+var KEY='doufa_template_data';
+function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):[]}catch(e){return []}}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d));}
+
+function esc(s){if(typeof s!=='string')return '';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ===== Categories =====
+var CATEGORIES=[
+  {id:'all',name:'全部',icon:'&#x1F30C;'},
+  {id:'indictment',name:'起诉状',icon:'&#x1F4DC;'},
+  {id:'defense',name:'答辩状',icon:'&#x1F4DD;'},
+  {id:'application',name:'申请书',icon:'&#x1F4CB;'},
+  {id:'contract',name:'合同协议',icon:'&#x1F4C4;'},
+  {id:'power',name:'委托/函件',icon:'&#x1F4EC;'},
+  {id:'other',name:'其他文书',icon:'&#x1F4D1;'},
+];
+var currentCat='all',searchQuery='';
+
+// ===== File size formatting =====
+function fmtSize(bytes){
+  if(bytes<1024)return bytes+'B';
+  if(bytes<1048576)return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+
+// ===== Generate unique ID =====
+function genId(){return 'tpl_'+Date.now()+'_'+Math.random().toString(36).substring(2,8);}
+
+// ===== Detect file type =====
+function detectExt(name){
+  var m=name.match(/\.(\w+)$/);
+  return m?m[1].toLowerCase():'';
+}
+function fileIcon(ext){
+  var m={'doc':'&#x1F4C4;','docx':'&#x1F4C4;','pdf':'&#x1F4D1;','xls':'&#x1F4CA;','xlsx':'&#x1F4CA;','ppt':'&#x1F4C0;','pptx':'&#x1F4C0;','txt':'&#x1F4DD;','md':'&#x1F4DD;','wps':'&#x1F4C4;','rtf':'&#x1F4C4;'};
+  return m[ext]||'&#x1F4C1;';
+}
+
+// ===== Render main area =====
+function render(){
+  var data=load();
+  // Filter
+  var filtered=data.filter(function(t){
+    if(currentCat!=='all'&&t.category!==currentCat)return false;
+    if(searchQuery){
+      var q=searchQuery.toLowerCase();
+      if(t.name.toLowerCase().indexOf(q)===-1)return false;
+    }
+    return true;
+  });
+  var sortOrder=document.getElementById('sortSelect')?document.getElementById('sortSelect').value:'new';
+  if(sortOrder==='new')filtered.sort(function(a,b){return b.created-a.created});
+  else if(sortOrder==='old')filtered.sort(function(a,b){return a.created-b.created});
+  else if(sortOrder==='name')filtered.sort(function(a,b){return a.name.localeCompare(b.name)});
+
+  var h='';
+
+  // Toolbar
+  h+='<div class="toolbar">';
+  h+='<div class="search-bar"><input id="searchInput" placeholder="搜索模板..." value="'+esc(searchQuery)+'" oninput="doSearch(this.value)"></div>';
+  h+='<button class="btn-ghost" onclick="showUpload()">&#x2B06; 上传</button>';
+  h+='</div>';
+
+  // Categories
+  h+='<div class="cat-row">';
+  CATEGORIES.forEach(function(c){
+    var active=c.id===currentCat?'active':'';
+    var count=c.id==='all'?data.length:(data.filter(function(t){return t.category===c.id}).length);
+    h+='<div class="cat-chip '+active+'" onclick="setCat(\''+c.id+'\')">'+c.icon+' '+c.name+' ('+count+')</div>';
+  });
+  h+='</div>';
+
+  // Sort
+  h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">';
+  h+='<span style="font-size:0.68rem;color:#3a4a6a;">排序：</span>';
+  h+='<select id="sortSelect" onchange="render()" style="width:auto;padding:4px 10px;font-size:0.72rem;">';
+  h+='<option value="new">最新上传</option><option value="old">最早上传</option><option value="name">名称 A-Z</option>';
+  h+='</select>';
+  h+='<span style="font-size:0.7rem;color:#3a4a6a;margin-left:auto;">共 '+filtered.length+' 个模板</span>';
+  h+='</div>';
+
+  // List
+  if(filtered.length===0){
+    if(data.length===0){
+      h+='<div class="empty-state">';
+      h+='<div style="font-size:3rem;margin-bottom:10px;">&#x1F4C1;</div>';
+      h+='<p style="color:#3a4a6a;font-size:0.9rem;margin-bottom:14px;">还没有模板，上传一个开始吧</p>';
+      h+='<button class="btn-gold" onclick="showUpload()" style="font-size:0.9rem;padding:10px 24px;">&#x2B06; 上传文件</button>';
+      h+='</div>';
+    }else{
+      h+='<div class="empty-state"><p style="color:#3a4a6a;">该分类下没有模板</p></div>';
+    }
+  }else{
+    h+='<div class="tpl-list">';
+    filtered.forEach(function(t){
+      var ext=detectExt(t.name);
+      var icon=fileIcon(ext);
+      h+='<div class="tpl-item">';
+      h+='<div class="tpl-icon">'+icon+'</div>';
+      h+='<div class="tpl-info">';
+      h+='<div class="tpl-name">'+esc(t.name)+' <span class="file-badge">'+ext.toUpperCase()+'</span></div>';
+      h+='<div class="tpl-meta">'+(t.fileSize?'<span class="file-size">'+fmtSize(t.fileSize)+'</span> • ':'')+CATEGORIES.find(function(c){return c.id===t.category})?.name||'未分类'+(t.created?' • '+new Date(t.created).toLocaleDateString():'')+'</div>';
+      h+='</div>';
+      h+='<div class="tpl-actions">';
+      h+='<button onclick="showDetail(\''+t.id+'\')">&#x1F441; 详情</button>';
+      h+='<button onclick="downloadFile(\''+t.id+'\')">&#x2B07; 下载</button>';
+      h+='<button onclick="showEdit(\''+t.id+'\')">&#x270F;&#xFE0F; 编辑</button>';
+      h+='<button class="btn-danger" onclick="confirmDelete(\''+t.id+'\')">&#x1F5D1; 删除</button>';
+      h+='</div></div>';
+    });
+    h+='</div>';
+  }
+
+  // Upload zone (hidden by default)
+  h+='<div id="uploadZone" class="upload-zone hidden">';
+  h+='<div class="upload-icon">&#x1F4C2;</div>';
+  h+='<p>点击或拖拽文件到此处上传</p>';
+  h+='<p class="hint">支持 Word(.doc/.docx)、PDF、文本等格式</p>';
+  h+='<input type="file" id="fileInput" accept=".doc,.docx,.pdf,.txt,.md,.rtf,.wps,.xls,.xlsx,.ppt,.pptx" multiple onchange="handleFileUpload(event)">';
+  h+='</div>';
+
+  document.getElementById('contentArea').innerHTML=h;
+}
+
+// ===== Category / Search =====
+function setCat(id){currentCat=id;render();}
+function doSearch(v){searchQuery=v;render();}
+function toggleUpload(){
+  var z=document.getElementById('uploadZone');
+  if(z)z.classList.toggle('hidden');
+}
+function showUpload(){
+  var z=document.getElementById('uploadZone');
+  if(z){
+    z.classList.remove('hidden');
+    z.scrollIntoView({behavior:'smooth',block:'center'});
+    z.querySelector('input')?.click();
+  }
+}
+
+// ===== File upload =====
+function handleFileUpload(e){
+  var files=e.target.files;
+  if(!files||files.length===0)return;
+  var data=load();
+  Array.from(files).forEach(function(file){
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      var base64=ev.target.result;
+      data.push({
+        id:genId(),
+        name:file.name,
+        category:'other',
+        fileData:base64,
+        fileSize:file.size,
+        fileType:file.type,
+        created:Date.now(),
+        description:'',
+        notes:'',
+      });
+      save(data);
+      render();
+      // Prompt to set category
+      showCategoryPick(data[data.length-1].id);
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value='';
+}
+
+// ===== Add manually (text template) =====
+// ===== Detail view =====
+function showDetail(id){
+  var data=load(),t=data.find(function(x){return x.id===id});
+  if(!t)return;
+  var panel=document.getElementById('panelBody');
+  panel.innerHTML='<div class="panel-title">'+esc(t.name)+'</div>';
+
+  var ext=detectExt(t.name);
+  panel.innerHTML+='<div class="form-group"><label>分类</label><div class="field-value">'+(CATEGORIES.find(function(c){return c.id===t.category})?.name||'未分类')+'</div></div>';
+  panel.innerHTML+='<div class="form-group"><label>文件</label><div class="field-value">'+esc(t.name)+' <span style="color:#3a4a6a;">('+fmtSize(t.fileSize)+')</span></div></div>';
+  if(t.created){
+    panel.innerHTML+='<div class="form-group"><label>上传时间</label><div class="field-value">'+new Date(t.created).toLocaleString()+'</div></div>';
+  }
+  if(t.notes){
+    panel.innerHTML+='<div class="form-group"><label>备注</label><div class="field-value" style="white-space:pre-wrap;">'+esc(t.notes)+'</div></div>';
+  }
+
+  // Preview content if it's text
+  if(t.content){
+    panel.innerHTML+='<div class="form-group"><label>内容预览</label><div style="background:rgba(0,0,0,0.2);border-radius:12px;padding:14px;font-size:0.82rem;white-space:pre-wrap;line-height:1.6;max-height:300px;overflow-y:auto;">'+esc(t.content)+'</div></div>';
+  }
+
+  panel.innerHTML+='<div class="actions"><button class="btn-ghost" onclick="downloadFile(\''+id+'\')">&#x2B07; 下载</button><button class="btn-ghost" onclick="showEdit(\''+id+'\')">&#x270F;&#xFE0F; 编辑</button><button class="btn-ghost" onclick="closeOverlay()">关闭</button></div>';
+  document.getElementById('overlay').classList.add('active');
+}
+
+// ===== Edit =====
+function showEdit(id){
+  var data=load(),t=data.find(function(x){return x.id===id});
+  if(!t)return;
+  var panel=document.getElementById('panelBody');
+  panel.innerHTML='<div class="panel-title">编辑：'+esc(t.name)+'</div>';
+  panel.innerHTML+='<div class="form-group"><label>模板名称</label><input id="eName" value="'+esc(t.name)+'"></div>';
+  panel.innerHTML+='<div class="form-group"><label>分类</label><select id="eCat">'+CATEGORIES.filter(function(c){return c.id!=='all'}).map(function(c){return '<option value="'+c.id+'"'+(c.id===t.category?' selected':'')+'>'+c.icon+' '+c.name+'</option>';}).join('')+'</select></div>';
+  panel.innerHTML+='<div class="form-group"><label>备注</label><textarea id="eNotes" rows="2">'+esc(t.notes||'')+'</textarea></div>';
+  if(t.content!==undefined){
+    panel.innerHTML+='<div class="form-group"><label>内容</label><textarea id="eContent" rows="6">'+esc(t.content||'')+'</textarea></div>';
+  }
+  panel.innerHTML+='<div class="form-group"><label>文件</label><div class="field-value">'+esc(t.name)+' <span style="color:#3a4a6a;">('+fmtSize(t.fileSize)+')</span></div>';
+  panel.innerHTML+='<div class="actions"><button class="btn-ghost" onclick="closeOverlay()">取消</button><button class="btn-gold" onclick="saveEdit(\''+id+'\')">保存</button></div>';
+  document.getElementById('overlay').classList.add('active');
+}
+function saveEdit(id){
+  var data=load(),t=data.findIndex(function(x){return x.id===id});
+  if(t===-1)return;
+  data[t].name=document.getElementById('eName').value.trim()||data[t].name;
+  data[t].category=document.getElementById('eCat').value;
+  data[t].notes=document.getElementById('eNotes').value.trim();
+  if(data[t].content!==undefined){
+    data[t].content=document.getElementById('eContent').value;
+  }
+  save(data);
+  closeOverlay();
+  render();
+}
+
+// ===== Category pick after upload =====
+function showCategoryPick(id){
+  var data=load(),t=data.find(function(x){return x.id===id});
+  if(!t)return;
+  var panel=document.getElementById('panelBody');
+  panel.innerHTML='<div class="panel-title">选择分类</div>';
+  panel.innerHTML+='<p style="color:#5a6a8a;font-size:0.82rem;margin-bottom:12px;">为「'+esc(t.name)+'」选择分类：</p>';
+  CATEGORIES.filter(function(c){return c.id!=='all'}).forEach(function(c){
+    panel.innerHTML+='<div style="padding:8px 14px;margin-bottom:4px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,0.02);" onmouseover="this.style.background=\'rgba(255,255,255,0.05)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.02)\'" onclick="setFileCat(\''+id+'\',\''+c.id+'\')">'+c.icon+' '+c.name+'</div>';
+  });
+  panel.innerHTML+='<div class="actions"><button class="btn-ghost" onclick="closeOverlay()">稍后设置</button></div>';
+  document.getElementById('overlay').classList.add('active');
+}
+function setFileCat(id,cat){
+  var data=load(),t=data.find(function(x){return x.id===id});
+  if(t){t.category=cat;save(data);}
+  closeOverlay();
+  render();
+}
+
+// ===== Download =====
+function downloadFile(id){
+  var data=load(),t=data.find(function(x){return x.id===id});
+  if(!t)return;
+  if(t.fileData){
+    var a=document.createElement('a');
+    a.href=t.fileData;
+    a.download=t.name;
+    a.click();
+  }else if(t.content){
+    var blob=new Blob([t.content],{type:'text/plain;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=(t.name.indexOf('.')===-1?t.name+'.txt':t.name);
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ===== Delete =====
+function confirmDelete(id){
+  if(!confirm('确定删除该模板吗？'))return;
+  var data=load().filter(function(x){return x.id!==id});
+  save(data);
+  render();
+}
+
+// ===== Overlay =====
+function closeOverlay(){document.getElementById('overlay').classList.remove('active');}
+
+// ===== Drag & Drop =====
+document.addEventListener('DOMContentLoaded',function(){
+  render();
+  var content=document.getElementById('contentArea');
+  content.addEventListener('dragover',function(e){
+    e.preventDefault();
+    document.getElementById('uploadZone')?.classList.add('dragover');
+  });
+  content.addEventListener('dragleave',function(){
+    document.getElementById('uploadZone')?.classList.remove('dragover');
+  });
+  content.addEventListener('drop',function(e){
+    e.preventDefault();
+    document.getElementById('uploadZone')?.classList.remove('dragover');
+    var files=e.dataTransfer.files;
+    if(files&&files.length>0){
+      document.getElementById('uploadZone')?.classList.remove('hidden');
+      handleFileUpload({target:{value:'',files:files}});
+    }
+  });
+  // Click on upload zone triggers file input
+  content.addEventListener('click',function(e){
+    if(e.target.closest('.upload-zone')&&!e.target.closest('.upload-zone input')){
+      document.getElementById('fileInput')?.click();
+    }
+  });
+});
+</script>
+</body>
+</html>

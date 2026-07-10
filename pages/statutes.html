@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>法规星 — 豆法星球</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0b0e1a;
+      color: #e0e6f0;
+      min-height: 100vh;
+    }
+    #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    .nav-bar {
+      position: fixed; top: 0; left: 0; width: 100%;
+      z-index: 50;
+      background: rgba(11,14,26,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-back {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #8892b0;
+      padding: 6px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .nav-back:hover { background: rgba(255,255,255,0.1); color: #e0e6f0; }
+    .nav-title { font-size: 0.9rem; font-weight: 600; color: #e0e6f0; letter-spacing: 2px; }
+    .nav-spacer { flex: 1; }
+
+    .content { position: relative; z-index: 10; max-width: 720px; margin: 0 auto; padding: 70px 20px 60px; }
+
+    /* ===== Section: 法规检索 ===== */
+    .section-label {
+      font-size: 0.75rem;
+      color: #5a6a8a;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .search-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+    .search-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .search-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(246,211,101,0.25);
+      box-shadow: 0 8px 30px rgba(246,211,101,0.06);
+    }
+    .search-card-faxin:hover { border-color: rgba(100,180,255,0.25); box-shadow: 0 8px 30px rgba(100,180,255,0.06); }
+    .search-card-nlaw:hover { border-color: rgba(150,230,161,0.25); box-shadow: 0 8px 30px rgba(150,230,161,0.06); }
+    .search-card .icon {
+      font-size: 2.8rem;
+      margin-bottom: 10px;
+    }
+    .search-card .name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    .search-card-faxin .name { color: #64b4ff; }
+    .search-card-nlaw .name { color: #96e6a1; }
+    .search-card .desc {
+      font-size: 0.78rem;
+      color: #5a6a8a;
+    }
+
+    /* ===== Section: 法规收藏 ===== */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar .count { font-size: 0.8rem; color: #5a6a8a; }
+    .btn-add {
+      background: linear-gradient(135deg, #f6d365, #f7971e);
+      border: none; color: #0b0e1a; font-weight: 700;
+      padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-add:hover { opacity: 0.8; }
+
+    .item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .item:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+    .item-title { font-weight: 600; font-size: 1rem; }
+    .item-meta { font-size: 0.78rem; color: #5a6a8a; margin-top: 4px; }
+    .item-preview {
+      font-size: 0.82rem; color: #6a7a9a; margin-top: 6px; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .tag {
+      display: inline-block;
+      background: rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 2px 12px;
+      font-size: 0.7rem;
+      color: #8892b0;
+      margin: 2px;
+    }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: #3a4a6a; }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; line-height: 1.7; }
+
+    /* ===== Full-screen editor (like notes star) ===== */
+    .editor-overlay {
+      display: none;
+      position: fixed;
+      z-index: 200;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: #f5f3f0;
+      overflow-y: auto;
+    }
+    .editor-overlay.active { display: block; }
+
+    .editor-bar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(245,243,240,0.97);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      padding: 3px 14px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .editor-bar .back-btn {
+      background: none; border: none; color: #888; font-size: 1.3rem;
+      cursor: pointer; padding: 2px 6px;
+    }
+    .editor-bar .back-btn:hover { color: #333; }
+    .editor-bar .title-input {
+      flex: 1; min-width: 80px;
+      background: transparent; border: none; color: #222;
+      font-size: 1.05rem; font-weight: 600; font-family: inherit;
+      padding: 4px 0; outline: none;
+    }
+    .editor-bar .title-input::placeholder { color: #aaa; }
+    .editor-actions { display: flex; gap: 4px; margin-left: auto; flex-shrink: 0; }
+    .editor-actions .e-btn {
+      padding: 5px 12px; border-radius: 7px; border: none;
+      cursor: pointer; font-size: .76rem; font-weight: 600;
+    }
+    .editor-actions .e-btn-save { background: #f6d365; color: #222; }
+    .editor-actions .e-btn-save:hover { opacity: .85; }
+    .editor-actions .e-btn-del { background: transparent; color: #c44; border: 1px solid #e0ddd8; }
+    .editor-actions .e-btn-del:hover { background: #fee; }
+
+    /* Metadata fields */
+    .editor-meta {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: rgba(245,243,240,0.8);
+    }
+    .editor-meta .meta-field {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .editor-meta .meta-field label {
+      font-size: 0.7rem;
+      color: #999;
+      white-space: nowrap;
+    }
+    .editor-meta .meta-field input {
+      background: transparent;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      color: #444;
+      font-size: 0.78rem;
+      font-family: inherit;
+      padding: 4px 8px;
+      outline: none;
+      max-width: 160px;
+    }
+    .editor-meta .meta-field input:focus { border-color: #f6d365; }
+
+    /* Format bar */
+    .fmt-bar {
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      flex-wrap: wrap;
+      padding: 3px 14px;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      background: rgba(245,243,240,0.8);
+    }
+    .fmt-bar .sep { width: 1px; height: 18px; background: #ddd; margin: 0 3px; flex-shrink: 0; }
+    .fmt-btn {
+      height: 28px; border-radius: 5px; border: none; background: transparent;
+      color: #555; font-size: .78rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 5px; font-family: inherit; flex-shrink: 0;
+    }
+    .fmt-btn:hover { background: rgba(0,0,0,0.06); }
+    .fmt-btn .bold { font-weight: 700; }
+    .fmt-btn .italic { font-style: italic; }
+    .fmt-btn .underline { text-decoration: underline; }
+
+    /* Block editor */
+    .editor-content {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 24px 80px;
+      position: relative;
+    }
+    .block-editor { min-height: 300px; position: relative; z-index: 1; }
+    .block {
+      padding: 2px 0; position: relative; display: flex; align-items: flex-start; gap: 2px; color: #222;
+    }
+    .block .handle {
+      opacity: 0; cursor: pointer; color: #bbb; font-size: .8rem;
+      padding: 6px 0; flex-shrink: 0; width: 18px; text-align: center; user-select: none;
+    }
+    .block:hover .handle { opacity: 1; }
+    .block .handle:hover { background: rgba(0,0,0,0.04); }
+    .block .block-content {
+      flex: 1; min-height: 1.6em; outline: none;
+      font-size: 1rem; line-height: 1.85; color: #333;
+      white-space: pre-wrap; word-break: break-word;
+      padding: 3px 0; caret-color: #f6d365;
+    }
+    .block .block-content:empty:before { content: attr(data-placeholder); color: #bbb; }
+    .block .block-content:focus:before { content: ''; }
+    .block-h1 .block-content { font-size: 1.9rem; font-weight: 700; line-height: 1.3; padding: 12px 0 4px; color: #111; }
+    .block-h2 .block-content { font-size: 1.45rem; font-weight: 600; line-height: 1.4; padding: 10px 0 3px; color: #111; }
+    .block-h3 .block-content { font-size: 1.2rem; font-weight: 600; line-height: 1.5; padding: 8px 0 2px; color: #222; }
+    .block-quote .block-content { border-left: 3px solid #f6d365; padding-left: 16px; color: #666; font-style: italic; }
+    .block-bullet { position: relative; padding-left: 14px; }
+    .block-bullet .block-content:before { content: '• '; color: #f6d365; font-weight: 700; }
+    .block-number { position: relative; padding-left: 24px; }
+    .block-number .block-content:before { content: '1. '; color: #f6d365; font-weight: 500; }
+    .block-divider { padding: 12px 0; text-align: center; }
+    .block-divider hr { border: none; border-top: 1px solid #d0d0d0; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+    @media (max-width:600px) {
+      .search-cards { grid-template-columns: 1fr; }
+      .editor-meta { flex-direction: column; align-items: stretch; }
+      .editor-meta .meta-field input { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <div class="nav-bar">
+    <button class="nav-back" onclick="goHome()">← 返回</button>
+    <span class="nav-title">📜 法规星</span>
+    <span class="nav-spacer"></span>
+  </div>
+
+  <div class="content" id="contentArea"></div>
+
+  <!-- Full-screen editor -->
+  <div class="editor-overlay" id="editorOverlay">
+    <div class="editor-bar">
+      <button class="back-btn" onclick="closeEditor()">✕</button>
+      <input class="title-input" id="editorTitle" placeholder="法规名称" maxlength="200">
+      <div class="editor-actions">
+        <button class="e-btn e-btn-del" id="editorDelBtn" onclick="deleteCurrent()" style="display:none">🗑️</button>
+        <button class="e-btn e-btn-save" onclick="saveEditor()">💾 保存</button>
+      </div>
+    </div>
+    <div class="editor-meta" id="editorMeta">
+      <div class="meta-field"><label>发布机关</label><input id="metaPromulgator" placeholder="如：全国人大常委会"></div>
+      <div class="meta-field"><label>文号</label><input id="metaSerial" placeholder="如：主席令第十五号"></div>
+      <div class="meta-field"><label>链接</label><input id="metaUrl" placeholder="法信或法规库链接"></div>
+    </div>
+    <div class="fmt-bar">
+      <button class="fmt-btn" onclick="fmt('bold')"><span class="bold">B</span></button>
+      <button class="fmt-btn" onclick="fmt('italic')"><span class="italic">I</span></button>
+      <button class="fmt-btn" onclick="fmt('underline')"><span class="underline">U</span></button>
+      <span class="sep"></span>
+      <button class="fmt-btn" onclick="fmt('h1')">H1</button>
+      <button class="fmt-btn" onclick="fmt('h2')">H2</button>
+      <button class="fmt-btn" onclick="fmt('h3')">H3</button>
+      <button class="fmt-btn" onclick="fmt('quote')">" 引用</button>
+      <span class="sep"></span>
+      <button class="fmt-btn" onclick="fmt('bullet')">• 列表</button>
+      <button class="fmt-btn" onclick="fmt('number')">1. 编号</button>
+      <span class="sep"></span>
+      <button class="fmt-btn" onclick="fmt('divider')">— 分隔</button>
+    </div>
+    <div class="editor-content">
+      <div class="block-editor" id="blockEditor"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Starfield =====
+    (() => {
+      const c = document.getElementById('starfield'), ctx = c.getContext('2d');
+      let stars = [];
+      function resize() { c.width = innerWidth; c.height = document.body.scrollHeight + 100; stars = Array.from({length:250},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.3,a:Math.random()*0.6+0.15,s:Math.random()*0.25+0.03})); }
+      function draw() { ctx.clearRect(0,0,c.width,c.height); stars.forEach(s=>{s.y+=s.s;if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${s.a})`;ctx.fill();}); requestAnimationFrame(draw); }
+      addEventListener('resize', resize); resize(); draw();
+    })();
+
+    // ===== Navigation =====
+    const PLANET = 'statutes';
+    function goHome() { window.location.href = '../index.html'; }
+
+    // ===== Data =====
+    const KEY = 'doufa_data';
+    function load() { try { const r = localStorage.getItem(KEY); if(r) return JSON.parse(r); } catch(e){} return {notes:[], statutes:[], cases:[], templates:[], calendar:[]}; }
+    function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+
+    // ===== Editor state =====
+    let editingIdx = -1;
+
+    // ===== Render =====
+    function render() {
+      const data = load();
+      const items = data[PLANET] || [];
+      const area = document.getElementById('contentArea');
+
+      let html = '';
+
+      // ===== Section 1: 法规检索 =====
+      html += `<div class="section-label">🔍 法规检索</div>
+      <div class="search-cards">
+        <div class="search-card search-card-faxin" onclick="window.open('https://www.faxin.cn/','_blank')">
+          <div class="icon">📖</div>
+          <div class="name">法信</div>
+          <div class="desc">中国法律信息总库 · 法条检索</div>
+        </div>
+        <div class="search-card search-card-nlaw" onclick="window.open('https://flk.npc.gov.cn/','_blank')">
+          <div class="icon">🏛️</div>
+          <div class="name">国家法律法规数据库</div>
+          <div class="desc">全国人大 · 权威法规库</div>
+        </div>
+      </div>`;
+
+      // ===== Section 2: 法规收藏 =====
+      html += `<div class="section-label">📚 法规收藏</div>`;
+
+      html += `<div class="toolbar">
+        <span class="count">共 ${items.length} 条</span>
+        <button class="btn-add" onclick="openEditor(-1)">✨ 添加法规</button>
+      </div>`;
+
+      if (items.length === 0) {
+        html += `<div class="empty-state">
+          <div class="emoji">📜</div>
+          <p>还没有收藏法规～<br>点击「添加法规」开始收藏 ✨</p>
+        </div>`;
+      } else {
+        items.forEach((item, i) => {
+          const title = item.name || '无标题';
+          const meta = [item.serial, item.promulgator].filter(Boolean).join(' · ');
+          const preview = item.blocks && item.blocks.length
+            ? item.blocks.map(b => b.html ? b.html.replace(/<[^>]+>/g,'') : '').join(' ').trim().substring(0, 60)
+            : '';
+          html += `<div class="item" onclick="openEditor(${i})">
+            <div class="item-title">${esc(title)}</div>
+            <div class="item-meta">${esc(meta)}</div>
+            ${preview ? `<div class="item-preview">${esc(preview)}${preview.length >= 60 ? '…' : ''}</div>` : ''}
+          </div>`;
+        });
+      }
+
+      area.innerHTML = html;
+    }
+
+    // ===== Editor =====
+    function openEditor(idx) {
+      editingIdx = idx;
+      const data = load();
+      const item = idx >= 0 ? data[PLANET][idx] : null;
+
+      document.getElementById('editorTitle').value = item ? (item.name || '') : '';
+      document.getElementById('metaPromulgator').value = item ? (item.promulgator || '') : '';
+      document.getElementById('metaSerial').value = item ? (item.serial || '') : '';
+      document.getElementById('metaUrl').value = item ? (item.url || '') : '';
+
+      document.getElementById('editorDelBtn').style.display = idx >= 0 ? 'inline-block' : 'none';
+
+      // Render blocks
+      const editor = document.getElementById('blockEditor');
+      const blocks = item ? (item.blocks || []) : [];
+      if (blocks.length === 0) {
+        editor.innerHTML = `<div class="block" data-tag="p">
+          <div class="handle">⠿</div>
+          <div class="block-content" contenteditable="true" data-placeholder="在此写下批注…"></div>
+        </div>`;
+      } else {
+        editor.innerHTML = blocks.map(b => {
+          const cls = b.type ? 'block block-' + b.type : 'block';
+          const html = b.type === 'divider' ? '<hr>' : (b.html || '');
+          const ce = b.type === 'divider' ? '' : ' contenteditable="true"';
+          return `<div class="${cls}" data-tag="${b.tag || 'p'}">
+            <div class="handle">⠿</div>
+            <div class="block-content"${ce} data-placeholder="在此写下批注…">${html}</div>
+          </div>`;
+        }).join('');
+      }
+
+      document.getElementById('editorOverlay').classList.add('active');
+
+      // Focus title
+      setTimeout(() => {
+        document.getElementById('editorTitle').focus();
+        setupBlockEditor();
+      }, 100);
+    }
+
+    function closeEditor() {
+      document.getElementById('editorOverlay').classList.remove('active');
+    }
+
+    // ===== Block editor setup =====
+    function setupBlockEditor() {
+      const editor = document.getElementById('blockEditor');
+      if (!editor) return;
+
+      editor.onkeydown = function(e) {
+        const block = e.target.closest('.block-content');
+        if (!block) return;
+        const parent = block.closest('.block');
+
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          const div = document.createElement('div');
+          div.className = 'block';
+          div.dataset.tag = 'p';
+          div.innerHTML = '<div class="handle">⠿</div><div class="block-content" contenteditable="true" data-placeholder="在此写下批注…"></div>';
+          parent.after(div);
+          div.querySelector('.block-content').focus();
+        }
+
+        if (e.key === 'Backspace' && block.textContent.trim() === '') {
+          const prev = parent.previousElementSibling;
+          if (prev && prev.classList.contains('block')) {
+            e.preventDefault();
+            parent.remove();
+            const pc = prev.querySelector('.block-content');
+            if (pc) {
+              const sel = window.getSelection();
+              const r = document.createRange();
+              r.setStart(pc, pc.childNodes.length || 0);
+              r.collapse(true);
+              sel.removeAllRanges();
+              sel.addRange(r);
+              pc.focus();
+            }
+          }
+        }
+      };
+    }
+
+    // ===== Formatting =====
+    function fmt(cmd) {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      const ab = sel.focusNode?.closest?.('.block') || sel.focusNode?.parentElement?.closest?.('.block');
+      if (!ab) return;
+      const content = ab.querySelector('.block-content');
+      if (!content) return;
+
+      if (['h1','h2','h3','quote','bullet','number','divider'].includes(cmd)) {
+        const newTag = cmd === 'divider' ? 'hr' : cmd;
+        const cls = cmd === 'divider' ? 'block block-divider' : 'block block-' + cmd;
+        if (cmd === 'divider') {
+          ab.className = cls; ab.dataset.tag = 'hr';
+          content.innerHTML = '<hr>';
+          content.removeAttribute('contenteditable');
+        } else {
+          ab.className = cls; ab.dataset.tag = newTag;
+          content.setAttribute('contenteditable', 'true');
+        }
+      } else {
+        document.execCommand(cmd, false, null);
+      }
+    }
+
+    // ===== Save =====
+    function saveEditor() {
+      const name = document.getElementById('editorTitle').value.trim() || '无标题';
+      const promulgator = document.getElementById('metaPromulgator').value.trim();
+      const serial = document.getElementById('metaSerial').value.trim();
+      const url = document.getElementById('metaUrl').value.trim();
+
+      // Collect blocks
+      const blocks = [];
+      document.getElementById('blockEditor').querySelectorAll('.block').forEach(el => {
+        const content = el.querySelector('.block-content');
+        const html = content ? content.innerHTML.trim() : '';
+        const tag = el.dataset.tag || 'p';
+        let type = '';
+        if (el.classList.contains('block-h1')) type = 'h1';
+        else if (el.classList.contains('block-h2')) type = 'h2';
+        else if (el.classList.contains('block-h3')) type = 'h3';
+        else if (el.classList.contains('block-quote')) type = 'quote';
+        else if (el.classList.contains('block-bullet')) type = 'bullet';
+        else if (el.classList.contains('block-number')) type = 'number';
+        else if (el.classList.contains('block-divider')) type = 'divider';
+        if (html || type === 'divider') blocks.push({ type, tag, html });
+      });
+
+      // Clean single empty block
+      if (blocks.length === 1 && !blocks[0].html && !blocks[0].type) blocks.pop();
+
+      const data = load();
+      const item = { name, promulgator, serial, url, blocks };
+
+      if (editingIdx >= 0) {
+        data[PLANET][editingIdx] = item;
+      } else {
+        data[PLANET].unshift(item);
+      }
+      save(data);
+      closeEditor();
+      render();
+    }
+
+    function deleteCurrent() {
+      if (editingIdx < 0) return;
+      if (!confirm('确定删除这条法规收藏吗？')) return;
+      const data = load();
+      data[PLANET].splice(editingIdx, 1);
+      save(data);
+      closeEditor();
+      render();
+    }
+
+    // ===== Utility =====
+    function esc(s) {
+      if (typeof s !== 'string') return '';
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ===== Init =====
+    render();
+  // ===== Auth check =====
+(function(){try{var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');if(!cur||!cur.username){window.location.href="../login.html";}}catch(e){window.location.href="../login.html";}})();
+</script>
+</body>
+</html>

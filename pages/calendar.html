@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日历星 — 豆法星球</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0b0e1a;
+      color: #e0e6f0;
+      min-height: 100vh;
+    }
+    #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    .nav-bar {
+      position: fixed; top: 0; left: 0; width: 100%;
+      z-index: 50;
+      background: rgba(11,14,26,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: 10px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .nav-back {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #8892b0; padding: 6px 16px;
+      border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+      display: flex; align-items: center; gap: 6px;
+      transition: all 0.2s;
+    }
+    .nav-back:hover { background: rgba(255,255,255,0.1); color: #e0e6f0; }
+    .nav-title { font-size: 0.9rem; font-weight: 600; color: #e0e6f0; letter-spacing: 2px; }
+    .nav-meta { font-size: 0.75rem; color: #3a4a6a; margin-left: auto; }
+
+    .planet-hero {
+      position: relative; z-index: 10;
+      padding: 70px 20px 12px; text-align: center;
+    }
+    .planet-hero .big-icon {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.2rem; margin: 0 auto 8px;
+      background: radial-gradient(circle at 30% 30%, #7ac7c4, #a8edea);
+      box-shadow: 0 0 40px rgba(122,199,196,0.2);
+    }
+    .planet-hero h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: 3px; }
+    .planet-hero .desc { font-size: 0.75rem; color: #5a6a8a; letter-spacing: 2px; margin-top: 3px; }
+
+    .content { position: relative; z-index: 10; max-width: 960px; margin: 0 auto; padding: 0 14px 80px; }
+
+    /* ===== Section dividers ===== */
+    .section-divider {
+      display: flex; align-items: center; gap: 10px;
+      margin: 16px 0 12px;
+      font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; color: #8892b0;
+    }
+    .section-divider .line { flex: 1; height: 1px; background: rgba(255,255,255,0.06); }
+    .section-divider .badge {
+      font-size: 0.65rem; font-weight: 400;
+      background: rgba(255,255,255,0.04);
+      padding: 2px 10px; border-radius: 10px;
+      color: #5a6a8a;
+    }
+
+    /* ===== Todo List ===== */
+    .todo-list { margin-bottom: 10px; }
+    .todo-empty {
+      text-align: center; padding: 24px; color: #3a4a6a; font-size: 0.85rem;
+    }
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 6px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .todo-item:hover { background: rgba(255,255,255,0.05); }
+    .todo-item .todo-check {
+      margin-top: 2px; flex-shrink: 0;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.6rem;
+      transition: all 0.2s;
+    }
+    .todo-item .todo-check:hover { border-color: #7ac7c4; background: rgba(122,199,196,0.1); }
+    .todo-item.done .todo-check { border-color: #5a8a6a; background: #5a8a6a; }
+    .todo-item.done .todo-body .todo-title { text-decoration: line-through; opacity: 0.4; }
+    .todo-item .todo-body { flex: 1; min-width: 0; }
+    .todo-item .todo-title { font-size: 0.85rem; font-weight: 500; }
+    .todo-item .todo-meta { font-size: 0.68rem; color: #5a6a8a; margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .todo-item .todo-tag {
+      display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: 0.62rem;
+    }
+    .todo-item .todo-tag.court { background: rgba(196,74,90,0.15); color: #ee9ca7; }
+    .todo-item .todo-tag.submit { background: rgba(246,211,101,0.15); color: #f6d365; }
+    .todo-item .todo-tag.meeting { background: rgba(122,199,196,0.15); color: #a8edea; }
+    .todo-item .todo-tag.other { background: rgba(150,230,161,0.15); color: #96e6a1; }
+    .todo-item .todo-tag.deadline { background: rgba(238,156,167,0.15); color: #ee9ca7; }
+    .todo-item .todo-source {
+      font-size: 0.62rem; color: #3a4a6a;
+      padding: 1px 6px; border-radius: 4px;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .todo-urgency-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.7rem; color: #5a6a8a;
+    }
+    .todo-urgency-item { display: flex; align-items: center; gap: 4px; }
+    .todo-urgency-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* ===== View Switch ===== */
+    .view-switch {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px; padding: 3px;
+    }
+    .view-btn {
+      background: none; border: none; color: #5a6a8a;
+      padding: 5px 14px; border-radius: 8px; cursor: pointer;
+      font-size: 0.78rem; transition: all 0.2s;
+    }
+    .view-btn.active { background: rgba(122,199,196,0.15); color: #7ac7c4; }
+    .view-btn:hover:not(.active) { color: #8892b0; }
+
+    .toolbar {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .btn-add {
+      background: linear-gradient(135deg, #7ac7c4, #a8edea);
+      border: none; color: #0b0e1a; font-weight: 700;
+      padding: 8px 20px; border-radius: 10px; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-add:hover { opacity: 0.85; }
+    .btn-s {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #8892b0; padding: 7px 16px; border-radius: 10px; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-s:hover { background: rgba(255,255,255,0.1); color: #e0e6f0; }
+    .btn-p {
+      background: linear-gradient(135deg, #7ac7c4, #a8edea);
+      border: none; color: #0b0e1a; font-weight: 700;
+      padding: 7px 20px; border-radius: 10px; cursor: pointer; font-size: 0.82rem;
+    }
+    .btn-p:hover { opacity: 0.85; }
+    .btn-d {
+      background: rgba(200,60,60,0.15);
+      border: 1px solid rgba(200,60,60,0.3);
+      color: #ee9ca7; padding: 7px 18px; border-radius: 10px; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-d:hover { background: rgba(200,60,60,0.25); }
+    .btn-text { background: none; border: none; color: #7ac7c4; cursor: pointer; padding: 4px 8px; font-size: 0.82rem; }
+    .btn-text:hover { color: #a8edea; }
+    .spacer { flex: 1; }
+
+    .month-nav {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    }
+    .month-nav .month-label { font-size: 1.1rem; font-weight: 600; letter-spacing: 2px; flex: 1; text-align: center; }
+    .month-nav .nav-arrow {
+      background: rgba(255,255,255,0.06); border: none; color: #8892b0;
+      width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .month-nav .nav-arrow:hover { background: rgba(255,255,255,0.12); color: #e0e6f0; }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      margin-bottom: 16px;
+    }
+    .cal-weekday {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #5a6a8a;
+      padding: 6px 0;
+      letter-spacing: 1px;
+    }
+    .cal-day {
+      min-height: 65px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 6px;
+      padding: 4px 5px;
+      cursor: pointer;
+      transition: background 0.15s;
+      position: relative;
+    }
+    .cal-day:hover { background: rgba(255,255,255,0.05); }
+    .cal-day.other-month { opacity: 0.25; }
+    .cal-day.today { border-color: rgba(122,199,196,0.4); background: rgba(122,199,196,0.05); }
+    .cal-day.today .day-num { color: #7ac7c4; }
+    .cal-day.selected { border-color: #7ac7c4; background: rgba(122,199,196,0.08); }
+    .cal-day .day-num { font-size: 0.7rem; color: #5a6a8a; margin-bottom: 2px; }
+    .cal-day.today .day-num { font-weight: 700; }
+    .cal-day .day-events { display: flex; flex-direction: column; gap: 1px; }
+    .cal-day .day-event {
+      font-size: 0.55rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      color: #c0d0e0;
+    }
+    .cal-day .day-event:hover { filter: brightness(1.3); }
+    .cal-day .day-event.type-court { background: rgba(196,74,90,0.3); border-left: 2px solid #c44a5a; }
+    .cal-day .day-event.type-submit { background: rgba(246,211,101,0.2); border-left: 2px solid #f6d365; }
+    .cal-day .day-event.type-meeting { background: rgba(122,199,196,0.2); border-left: 2px solid #7ac7c4; }
+    .cal-day .day-event.type-other { background: rgba(150,230,161,0.15); border-left: 2px solid #96e6a1; }
+    .cal-day .day-event.type-deadline { background: rgba(238,156,167,0.2); border-left: 2px solid #ee9ca7; color: #ee9ca7; }
+    .cal-day .more-link {
+      font-size: 0.6rem;
+      color: #7ac7c4;
+      padding: 1px 4px;
+      cursor: pointer;
+    }
+    .cal-day .more-link:hover { text-decoration: underline; }
+
+    .legend {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+      font-size: 0.68rem; color: #5a6a8a;
+    }
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+    .event-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-left: 3px solid #5a6a8a;
+    }
+    .event-card:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
+    .event-card.type-court { border-left-color: #c44a5a; }
+    .event-card.type-submit { border-left-color: #f6d365; }
+    .event-card.type-meeting { border-left-color: #7ac7c4; }
+    .event-card.type-other { border-left-color: #96e6a1; }
+    .event-card.type-deadline { border-left-color: #ee9ca7; }
+    .event-card .ec-title { font-weight: 600; font-size: 0.88rem; }
+    .event-card .ec-meta { font-size: 0.72rem; color: #5a6a8a; margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .event-card .ec-tag { display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: 0.62rem; }
+    .event-card .ec-tag.court { background: rgba(196,74,90,0.15); color: #ee9ca7; }
+    .event-card .ec-tag.submit { background: rgba(246,211,101,0.15); color: #f6d365; }
+    .event-card .ec-tag.meeting { background: rgba(122,199,196,0.15); color: #a8edea; }
+    .event-card .ec-tag.other { background: rgba(150,230,161,0.15); color: #96e6a1; }
+    .event-card .ec-tag.deadline { background: rgba(238,156,167,0.15); color: #ee9ca7; }
+    .event-card .ec-preview { font-size: 0.78rem; color: #6a7a9a; margin-top: 3px; }
+
+    .overlay {
+      display: none;
+      position: fixed; z-index: 100;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      align-items: center; justify-content: center;
+    }
+    .overlay.active { display: flex; }
+    .panel {
+      background: #131827;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 30px;
+      max-width: 560px;
+      width: 92%;
+      max-height: 80vh;
+      overflow-y: auto;
+      position: relative;
+      animation: panel-in 0.25s ease-out;
+    }
+    @keyframes panel-in {
+      from { opacity: 0; transform: scale(0.92) translateY(15px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .panel-close {
+      position: absolute; top: 14px; right: 18px;
+      background: none; border: none; color: #5a6a8a; font-size: 1.4rem; cursor: pointer;
+    }
+    .panel-close:hover { color: #fff; }
+    .panel-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; letter-spacing: 1px; }
+
+    .field { margin-bottom: 10px; }
+    .field-label { font-size: 0.65rem; color: #5a6a8a; letter-spacing: 1px; margin-bottom: 2px; }
+    .field-value { font-size: 0.9rem; line-height: 1.5; }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.7rem; color: #5a6a8a; margin-bottom: 3px; letter-spacing: 1px; }
+    input, textarea, select {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: #e0e6f0;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #7ac7c4; }
+    textarea { min-height: 70px; resize: vertical; line-height: 1.5; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+
+    /* ===== Scrollbar ===== */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+    @media (max-width:640px) {
+      .calendar-grid { gap: 1px; }
+      .cal-day { min-height: 50px; padding: 2px 3px; }
+      .cal-day .day-num { font-size: 0.58rem; }
+      .cal-day .day-event { font-size: 0.48rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .panel { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <div class="nav-bar">
+    <button class="nav-back" onclick="goHome()">&larr; 返回</button>
+    <span class="nav-title">&#x1F4C5; 日历星</span>
+    <span class="nav-meta">土星 &middot; 案件节点同步</span>
+  </div>
+
+  <div class="planet-hero">
+    <div class="big-icon" style="background:radial-gradient(circle at 30% 30%,#7ac7c4,#a8edea);box-shadow:0 0 40px rgba(122,199,196,0.2);">&#x1F4C5;</div>
+    <h1>日历星</h1>
+    <div class="desc">今日待办 &middot; 开庭 &middot; 提交期限 &middot; 法定期限 &middot; 案件节点</div>
+  </div>
+
+  <div class="content" id="contentArea"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="panel">
+      <button class="panel-close" onclick="closeOverlay()">&times;</button>
+      <div id="panelBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // Starfield
+    (function(){
+      var c = document.getElementById('starfield'), ctx = c.getContext('2d');
+      var stars = [];
+      function resize() { c.width = innerWidth; c.height = document.body.scrollHeight + 100; stars = Array.from({length:250},function(){return {x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.5+0.3, a:Math.random()*0.6+0.15, s:Math.random()*0.25+0.03};}); }
+      function draw() { ctx.clearRect(0,0,c.width,c.height); stars.forEach(function(s){s.y+=s.s;if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+s.a+')';ctx.fill();}); requestAnimationFrame(draw); }
+      addEventListener('resize', resize); resize(); draw();
+    })();
+
+    // ============================================================
+    // Data Layer
+    // ============================================================
+    var CAL_KEY = 'doufa_calendar_data';
+    var CASE_KEY = 'doufa_data';
+
+    function loadCal() {
+      try { var r = localStorage.getItem(CAL_KEY); return r ? JSON.parse(r) : { events: [], doneToday: [] }; }
+      catch(e) { return { events: [], doneToday: [] }; }
+    }
+    function saveCal(d) { localStorage.setItem(CAL_KEY, JSON.stringify(d)); }
+
+    function loadCases() {
+      try { var r = localStorage.getItem(CASE_KEY); return r ? JSON.parse(r) : { cases: [] }; }
+      catch(e) { return { cases: [] }; }
+    }
+
+    // ============================================================
+    // State
+    // ============================================================
+    var viewMode = 'month';
+    var viewDate = new Date();
+    var selectedDate = null;
+
+    var TYPE_LABELS = { court:'开庭', submit:'提交期限', meeting:'会议', deadline:'法定期限', other:'其他' };
+    var TYPE_ORDER = { court:0, deadline:1, submit:2, meeting:3, other:4 };
+
+    function goHome() { window.location.href = '../index.html'; }
+
+    function pad(n) { return String(n).padStart(2,'0'); }
+    function dateKey(d) { return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+    function todayStr() { var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+    function formatDate(iso) { if(!iso) return ''; var p=iso.split('-'); return p[0]+'年'+parseInt(p[1])+'月'+parseInt(p[2])+'日'; }
+    function daysUntil(iso) { var n=new Date(); n.setHours(0,0,0,0); var t=new Date(iso+'T00:00:00'); return Math.round((t-n)/86400000); }
+    function esc(s) { if(typeof s!=='string') return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function isSameDay(a,b) { return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+    function daysUntilText(iso) { var d=daysUntil(iso); if(d<0) return '已逾期 '+Math.abs(d)+' 天'; if(d===0) return '今天'; if(d===1) return '明天'; return '还剩 '+d+' 天'; }
+
+    // ============================================================
+    // Sync: Pull case milestones into calendar
+    // ============================================================
+    function syncCaseNodes() {
+      var cal = loadCal();
+      var caseData = loadCases();
+      var syncedKeys = {};
+
+      // Collect all existing calendar event keys
+      var existingKeys = {};
+      (cal.events||[]).forEach(function(e){ if(e._nodeKey) existingKeys[e._nodeKey]=true; });
+
+      (caseData.cases||[]).forEach(function(c){
+        if (!c.records || !c.id) return;
+        c.records.forEach(function(r, idx){
+          if (!r.isNode || !r.date) return;
+          var key = c.id + '_' + idx;
+          syncedKeys[key] = true;
+          if (!existingKeys[key]) {
+            // New sync
+            cal.events = cal.events || [];
+            cal.events.push({
+              id: '_node_' + key,
+              title: (c.title||'未命名') + ' - ' + (r.content||'案件节点').substring(0, 40),
+              date: r.date,
+              type: r.type === 'court' ? 'court' : 'deadline',
+              note: '来自案件星「'+(c.title||'')+'」· ' + (r.content||''),
+              _nodeKey: key,
+              _caseTitle: c.title,
+              _synced: true,
+              _auto: true
+            });
+          }
+        });
+      });
+
+      // Remove sync events whose source records are gone
+      cal.events = (cal.events||[]).filter(function(e){
+        if (!e._nodeKey) return true; // keep manual events
+        return syncedKeys[e._nodeKey] ? true : false;
+      });
+
+      saveCal(cal);
+    }
+
+    // ============================================================
+    // Get all events (manual + synced)
+    // ============================================================
+    function getAllEvents() {
+      var cal = loadCal();
+      syncCaseNodes(); // sync before returning
+      cal = loadCal(); // reload after sync
+      return (cal.events||[]).slice();
+    }
+
+    // ============================================================
+    // Render main view
+    // ============================================================
+    function render() {
+      syncCaseNodes();
+      var area = document.getElementById('contentArea');
+      var parts = [];
+
+      // ---- Section 1: Today Todo ----
+      renderTodo(parts);
+      parts.push('<div class="section-divider"><span class="line"></span> &#x1F4C5; 日历日程 <span class="badge">月视图</span><span class="line"></span></div>');
+
+      // ---- Section 2: Calendar ----
+      if (viewMode === 'month') renderCalendar(parts);
+      else renderTimeline(parts);
+
+      area.innerHTML = parts.join('\n');
+    }
+
+    // ============================================================
+    // Today Todo
+    // ============================================================
+    function renderTodo(parts) {
+      var allEvents = getAllEvents();
+      var today = todayStr();
+      var cal = loadCal();
+      var doneToday = cal.doneToday || [];
+
+      // Collect today's events
+      var todoItems = allEvents.filter(function(e){ return e.date === today; });
+
+      // Also add overdue events (within 7 days)
+      var overdue = allEvents.filter(function(e){
+        if (!e.date || e.date === today) return false;
+        var du = daysUntil(e.date);
+        return du < 0 && du > -7;
+      });
+
+      // Sort by type priority
+      function sortTodo(arr) {
+        return arr.slice().sort(function(a,b){
+          var oa = TYPE_ORDER[a.type||'other']||99;
+          var ob = TYPE_ORDER[b.type||'other']||99;
+          return oa - ob;
+        });
+      }
+
+      var todayCount = todoItems.length;
+      var overdueCount = overdue.length;
+
+      parts.push('<div class="section-divider"><span class="badge" style="font-size:0.7rem;">🕐 ' + formatDate(today) + '</span> 📋 今日待办 <span class="badge">' + todayCount + ' 项</span><span class="line"></span></div>');
+
+      // Urgency bar
+      parts.push('<div class="todo-urgency-bar">');
+      parts.push('<span class="todo-urgency-item"><span class="todo-urgency-dot" style="background:#c44a5a;"></span> 开庭</span>');
+      parts.push('<span class="todo-urgency-item"><span class="todo-urgency-dot" style="background:#ee9ca7;"></span> 期限</span>');
+      parts.push('<span class="todo-urgency-item"><span class="todo-urgency-dot" style="background:#f6d365;"></span> 提交</span>');
+      parts.push('<span class="todo-urgency-item"><span class="todo-urgency-dot" style="background:#7ac7c4;"></span> 会议</span>');
+      if (overdueCount > 0) {
+        parts.push('<span class="todo-urgency-item"><span style="color:#ee9ca7;font-weight:600;">⚠️ ' + overdueCount + ' 项逾期</span></span>');
+      }
+      parts.push('</div>');
+
+      // Todo list
+      parts.push('<div class="todo-list">');
+
+      if (todayCount === 0 && overdueCount === 0) {
+        parts.push('<div class="todo-empty">&#x2728; 今天没有日程安排<br><button class="btn-text" onclick="showAddEvent()">添加一条日程</button></div>');
+      } else {
+        // Overdue items first
+        if (overdueCount > 0) {
+          parts.push('<div style="font-size:0.7rem;color:#ee9ca7;margin-bottom:4px;letter-spacing:1px;">⚠️ 已逾期</div>');
+          sortTodo(overdue).forEach(function(e){
+            renderTodoItem(parts, e, true, doneToday);
+          });
+          parts.push('<div style="height:8px;"></div>');
+        }
+
+        // Today items
+        if (todayCount > 0) {
+          parts.push('<div style="font-size:0.7rem;color:#7ac7c4;margin-bottom:4px;letter-spacing:1px;">📌 今日</div>');
+          sortTodo(todoItems).forEach(function(e){
+            renderTodoItem(parts, e, false, doneToday);
+          });
+        }
+      }
+
+      parts.push('</div>'); // end todo-list
+    }
+
+    function renderTodoItem(parts, e, isOverdue, doneToday) {
+      var isDone = doneToday.indexOf(e.id) !== -1;
+      var typeCls = e.type||'other';
+      var typeLabel = TYPE_LABELS[typeCls]||'其他';
+      var source = e._synced ? '🔄 案件星' : '📅 日历';
+      var titleCls = isDone ? 'todo-item done' : 'todo-item';
+
+      parts.push('<div class="' + titleCls + '">');
+      parts.push('<div class="todo-check" onclick="toggleDone(\''+e.id+'\')">' + (isDone ? '✓' : '') + '</div>');
+      parts.push('<div class="todo-body" onclick="showEventDetail(\''+e.id+'\')">');
+      parts.push('<div class="todo-title">' + esc(e.title) + '</div>');
+      parts.push('<div class="todo-meta">');
+      parts.push('<span class="todo-tag ' + typeCls + '">' + typeLabel + '</span>');
+      parts.push('<span class="todo-source">' + source + '</span>');
+      if (isOverdue) {
+        var du = daysUntil(e.date);
+        parts.push('<span style="color:#ee9ca7;">逾期 ' + Math.abs(du) + ' 天</span>');
+      }
+      if (e._caseTitle) {
+        parts.push('<span style="color:#3a4a6a;">&#x1F4C1; ' + esc(e._caseTitle) + '</span>');
+      }
+      parts.push('</div>');
+      if (e.note) {
+        parts.push('<div style="font-size:0.7rem;color:#3a4a6a;margin-top:2px;">' + esc(e.note).substring(0, 60) + '</div>');
+      }
+      parts.push('</div></div>');
+    }
+
+    function toggleDone(id) {
+      var cal = loadCal();
+      cal.doneToday = cal.doneToday || [];
+      var idx = cal.doneToday.indexOf(id);
+      if (idx !== -1) {
+        cal.doneToday.splice(idx, 1);
+      } else {
+        cal.doneToday.push(id);
+      }
+      saveCal(cal);
+      render();
+    }
+
+    // ============================================================
+    // Calendar View
+    // ============================================================
+    function renderCalendar(parts) {
+      var allEvents = getAllEvents();
+      var year = viewDate.getFullYear(), month = viewDate.getMonth();
+      var today = new Date();
+
+      // Build events map
+      var em = {};
+      allEvents.forEach(function(e){ if(e.date){ if(!em[e.date]) em[e.date]=[]; em[e.date].push(e); } });
+
+      // Toolbar
+      parts.push('<div class="toolbar">');
+      parts.push('<div class="view-switch">');
+      parts.push('<button class="view-btn'+(viewMode==='month'?' active':'')+'" onclick="viewMode=\'month\';render()">&#x1F4C5; 月</button>');
+      parts.push('<button class="view-btn'+(viewMode==='timeline'?' active':'')+'" onclick="viewMode=\'timeline\';render()">&#x1F4CB; 时间轴</button>');
+      parts.push('</div>');
+      parts.push('<button class="btn-add" onclick="showAddEvent()">&#x2728; 添加日程</button>');
+      parts.push('<span class="spacer"></span>');
+      parts.push('<span style="font-size:0.75rem;color:#5a6a8a;">共 '+allEvents.length+' 项</span>');
+      parts.push('</div>');
+
+      // Legend
+      parts.push('<div class="legend">');
+      parts.push('<span class="legend-item"><span class="legend-dot" style="background:#c44a5a;"></span> 开庭</span>');
+      parts.push('<span class="legend-item"><span class="legend-dot" style="background:#f6d365;"></span> 提交期限</span>');
+      parts.push('<span class="legend-item"><span class="legend-dot" style="background:#7ac7c4;"></span> 会议</span>');
+      parts.push('<span class="legend-item"><span class="legend-dot" style="background:#ee9ca7;"></span> 法定期限</span>');
+      parts.push('<span class="legend-item"><span class="legend-dot" style="background:#96e6a1;"></span> 其他</span>');
+      parts.push('</div>');
+
+      // Month nav
+      var mn=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+      parts.push('<div class="month-nav">');
+      parts.push('<button class="nav-arrow" onclick="shiftMonth(-1)">&#x2039;</button>');
+      parts.push('<span class="month-label">'+year+' 年 '+mn[month]+'</span>');
+      parts.push('<button class="nav-arrow" onclick="shiftMonth(1)">&#x203A;</button>');
+      parts.push('<button class="btn-s" onclick="goToday()">今天</button>');
+      parts.push('</div>');
+
+      // Grid
+      parts.push('<div class="calendar-grid">');
+      ['日','一','二','三','四','五','六'].forEach(function(w){ parts.push('<div class="cal-weekday">'+w+'</div>'); });
+
+      var first = new Date(year, month, 1);
+      var sd = first.getDay();
+      var dim = new Date(year, month+1, 0).getDate();
+      var dip = new Date(year, month, 0).getDate();
+
+      function cellClick(dStr) { selectDate(dStr); }
+
+      // Prev month
+      for (var i=sd-1; i>=0; i--) {
+        var d = dip - i;
+        var pm = month===0 ? 11 : month-1;
+        var py = month===0 ? year-1 : year;
+        var ds = py+'-'+pad(pm+1)+'-'+pad(d);
+        renderCell(parts, ds, em, 'other-month'+(isSameDay(new Date(py,pm,d),today)?' today':''), cellClick);
+      }
+
+      // Current month
+      for (var d=1; d<=dim; d++) {
+        var ds = year+'-'+pad(month+1)+'-'+pad(d);
+        var td = new Date(year, month, d);
+        var cls = '';
+        if (isSameDay(td, today)) cls += ' today';
+        if (selectedDate && isSameDay(td, selectedDate)) cls += ' selected';
+        renderCell(parts, ds, em, cls, cellClick);
+      }
+
+      // Next month
+      var tc = sd + dim;
+      var rem = 7 - (tc % 7);
+      if (rem < 7) {
+        for (var i=1; i<=rem; i++) {
+          var nm = month===11 ? 0 : month+1;
+          var ny = month===11 ? year+1 : year;
+          var ds = ny+'-'+pad(nm+1)+'-'+pad(i);
+          renderCell(parts, ds, em, 'other-month', cellClick);
+        }
+      }
+      parts.push('</div>');
+
+      // Day detail section
+      if (selectedDate) {
+        var sk = dateKey(selectedDate);
+        var dayEvs = em[sk] || [];
+        var wd = ['日','一','二','三','四','五','六'][selectedDate.getDay()];
+        parts.push('<div style="margin-top:8px;padding:10px 14px;background:rgba(255,255,255,0.02);border-radius:12px;border:1px solid rgba(255,255,255,0.04);">');
+        parts.push('<div style="font-size:0.82rem;font-weight:600;letter-spacing:1px;">'+formatDate(sk)+' 星期'+wd+' <span style="font-weight:400;font-size:0.72rem;color:#5a6a8a;">共 '+dayEvs.length+' 项日程</span></div>');
+        if (dayEvs.length === 0) {
+          parts.push('<div style="text-align:center;padding:14px;color:#3a4a6a;font-size:0.82rem;">当天暂无日程<br><button class="btn-text" onclick="showAddEventWithDate(\''+sk+'\')">&#x2728; 添加一项日程</button></div>');
+        } else {
+          dayEvs.forEach(function(e){
+            var tl = TYPE_LABELS[e.type||'other']||'其他';
+            parts.push('<div class="event-card type-'+(e.type||'other')+'" onclick="showEventDetail(\''+e.id+'\')">');
+            parts.push('<div class="ec-title">'+esc(e.title)+'</div>');
+            parts.push('<div class="ec-meta">');
+            parts.push('<span class="ec-tag '+(e.type||'other')+'">'+tl+'</span>');
+            if (e._caseTitle) parts.push('<span class="ec-tag other">&#x1F4C1; '+esc(e._caseTitle)+'</span>');
+            parts.push('<span>'+daysUntilText(e.date)+'</span>');
+            parts.push('</div>');
+            if (e.note) parts.push('<div class="ec-preview">'+esc(e.note).replace(/\n/g,'<br>')+'</div>');
+            parts.push('</div>');
+          });
+        }
+        parts.push('</div>');
+      }
+    }
+
+    function renderCell(parts, dStr, em, cls, clickFn) {
+      var evs = em[dStr] || [];
+      parts.push('<div class="cal-day '+cls+'" onclick="selectDate(\''+dStr+'\')">');
+      parts.push('<div class="day-num">'+dStr.split('-')[2]+'</div><div class="day-events">');
+      evs.slice(0,3).forEach(function(e){
+        parts.push('<div class="day-event type-'+(e.type||'other')+'" onclick="event.stopPropagation();showEventDetail(\''+e.id+'\')">'+esc(e.title)+'</div>');
+      });
+      if (evs.length > 3) {
+        parts.push('<div class="more-link" onclick="event.stopPropagation();selectDate(\''+dStr+'\')">+'+(evs.length-3)+' 更多</div>');
+      }
+      parts.push('</div></div>');
+    }
+
+    function shiftMonth(delta) {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth()+delta, 1);
+      render();
+    }
+
+    function goToday() {
+      viewDate = new Date();
+      selectedDate = new Date();
+      render();
+    }
+
+    function selectDate(dStr) {
+      var p = dStr.split('-');
+      selectedDate = new Date(parseInt(p[0]), parseInt(p[1])-1, parseInt(p[2]));
+      render();
+    }
+
+    // ============================================================
+    // Timeline View
+    // ============================================================
+    function renderTimeline(parts) {
+      var allEvents = getAllEvents();
+      var today = new Date();
+      today.setHours(0,0,0,0);
+
+      var sorted = allEvents.slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
+      var filtered = sorted.filter(function(e){
+        if (!e.date) return false;
+        var d = daysUntil(e.date);
+        return d >= -7;
+      });
+
+      // Toolbar
+      parts.push('<div class="toolbar">');
+      parts.push('<div class="view-switch">');
+      parts.push('<button class="view-btn'+(viewMode==='month'?' active':'')+'" onclick="viewMode=\'month\';render()">&#x1F4C5; 月</button>');
+      parts.push('<button class="view-btn'+(viewMode==='timeline'?' active':'')+'" onclick="viewMode=\'timeline\';render()">&#x1F4CB; 时间轴</button>');
+      parts.push('</div>');
+      parts.push('<button class="btn-add" onclick="showAddEvent()">&#x2728; 添加日程</button>');
+      parts.push('<span class="spacer"></span>');
+      parts.push('<span style="font-size:0.75rem;color:#5a6a8a;">共 '+allEvents.length+' 项（近7天）</span>');
+      parts.push('</div>');
+
+      if (filtered.length === 0) {
+        parts.push('<div style="text-align:center;padding:40px 20px;color:#3a4a6a;">');
+        parts.push('<div style="font-size:3rem;margin-bottom:14px;">&#x1F319;</div>');
+        parts.push('<p>近期没有日程安排</p>');
+        parts.push('<button class="btn-text" onclick="showAddEvent()">&#x2728; 添加一项日程</button>');
+        parts.push('</div>');
+        return;
+      }
+
+      // Timeline
+      parts.push('<div style="position:relative;margin:10px 0;">');
+      parts.push('<div style="position:absolute;left:12px;top:0;bottom:0;width:2px;background:rgba(255,255,255,0.06);"></div>');
+      var lastDate = '';
+      filtered.forEach(function(e){
+        var d = new Date(e.date+'T00:00:00');
+        var dayLabel = formatDate(e.date);
+        var wd = ['日','一','二','三','四','五','六'][d.getDay()];
+        var rel = daysUntilText(e.date);
+
+        if (e.date !== lastDate) {
+          lastDate = e.date;
+          parts.push('<div style="margin:10px 0 6px 30px;font-size:0.72rem;color:#5a6a8a;font-weight:600;letter-spacing:1px;">'+dayLabel+' 星期'+wd+' <span style="font-weight:400;margin-left:6px;">'+rel+'</span></div>');
+        }
+
+        parts.push('<div style="display:flex;gap:10px;margin-bottom:8px;position:relative;">');
+        parts.push('<div style="width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:3px;position:relative;z-index:1;background:'+(e.type==='court'?'#c44a5a':e.type==='submit'?'#f6d365':e.type==='meeting'?'#7ac7c4':e.type==='deadline'?'#ee9ca7':'#96e6a1')+';"></div>');
+        parts.push('<div style="flex:1;background:rgba(255,255,255,0.03);border-radius:10px;padding:8px 12px;border:1px solid rgba(255,255,255,0.06);cursor:pointer;" onclick="showEventDetail(\''+e.id+'\')">');
+        parts.push('<div style="font-size:0.85rem;font-weight:600;">'+esc(e.title)+'</div>');
+        parts.push('<div style="font-size:0.68rem;color:#5a6a8a;margin-top:2px;">'+(TYPE_LABELS[e.type]||'其他')+(e._caseTitle?' &middot; &#x1F4C1; '+esc(e._caseTitle):'')+'</div>');
+        parts.push('</div></div>');
+      });
+      parts.push('</div>');
+    }
+
+    // ============================================================
+    // Show Event Detail
+    // ============================================================
+    function showEventDetail(id) {
+      var allEvents = getAllEvents();
+      var ev = null;
+      for (var i=0; i<allEvents.length; i++) {
+        if (String(allEvents[i].id) === String(id)) { ev = allEvents[i]; break; }
+      }
+      if (!ev) { alert('日程不存在'); return; }
+
+      var p = [];
+      p.push('<div class="panel-title">&#x1F4C5; ' + esc(ev.title) + '</div>');
+
+      var dLabel = '';
+      var du = daysUntil(ev.date);
+      if (du<0) dLabel='badge-overdue';
+      else if (du<=3) dLabel='badge-upcoming';
+      else dLabel='badge-today';
+      var dLabelColor = du<0?'#ee9ca7':(du<=3?'#f6d365':'#5a6a8a');
+
+      p.push('<div class="field"><div class="field-label">日期</div><div class="field-value">'+formatDate(ev.date)+' <span style="color:'+dLabelColor+';font-size:0.75rem;">'+daysUntilText(ev.date)+'</span></div></div>');
+
+      p.push('<div class="field"><div class="field-label">类型</div><div class="field-value"><span style="display:inline-block;padding:1px 10px;border-radius:8px;font-size:0.68rem;background:'+(ev.type==='court'?'rgba(196,74,90,0.15)':ev.type==='submit'?'rgba(246,211,101,0.15)':ev.type==='meeting'?'rgba(122,199,196,0.15)':ev.type==='deadline'?'rgba(238,156,167,0.15)':'rgba(150,230,161,0.15)')+';color:'+(ev.type==='court'?'#ee9ca7':ev.type==='submit'?'#f6d365':ev.type==='meeting'?'#7ac7c4':ev.type==='deadline'?'#ee9ca7':'#96e6a1')+';">'+(TYPE_LABELS[ev.type]||'其他')+'</span></div></div>');
+      if (ev._caseTitle) {
+        p.push('<div class="field"><div class="field-label">来源</div><div class="field-value">&#x1F4C1; 案件星·'+esc(ev._caseTitle)+'</div></div>');
+      }
+      if (ev.note) {
+        p.push('<div class="field"><div class="field-label">备注</div><div class="field-value">'+esc(ev.note).replace(/\n/g,'<br>')+'</div></div>');
+      }
+
+      p.push('<div class="actions">');
+      if (!ev._synced) {
+        p.push('<button class="btn-d" onclick="deleteEvent(\''+ev.id+'\')">&#x1F5D1; 删除</button>');
+        p.push('<button class="btn-p" onclick="editEvent(\''+ev.id+'\')">&#x270F; 编辑</button>');
+      } else {
+        p.push('<span style="font-size:0.72rem;color:#5a6a8a;">&#x2699; 来自案件星（需在案件星中修改）</span>');
+      }
+      p.push('<button class="btn-s" onclick="closeOverlay()">关闭</button>');
+      p.push('</div>');
+
+      openOverlay(p.join('\n'));
+    }
+
+    // ============================================================
+    // Add / Edit Event
+    // ============================================================
+    var editEventId = null;
+
+    function showAddEvent() {
+      editEventId = null;
+      showEventEditor('&#x2728; 添加日程', { title:'', date:todayStr(), type:'other', note:'' });
+    }
+
+    function showAddEventWithDate(d) {
+      editEventId = null;
+      showEventEditor('&#x2728; 添加日程', { title:'', date:d, type:'other', note:'' });
+    }
+
+    function editEvent(id) {
+      var cal = loadCal();
+      var ev = null;
+      (cal.events||[]).forEach(function(e){ if(String(e.id)===String(id)) ev=e; });
+      if (!ev) { alert('未找到该日程'); return; }
+      editEventId = id;
+      showEventEditor('&#x270F; 编辑日程', ev);
+    }
+
+    function showEventEditor(titlePrefix, defaults) {
+      var typeOpts = ['court','submit','meeting','deadline','other'];
+      var optHtml = typeOpts.map(function(t){ return '<option value="'+t+'"'+(defaults.type===t?' selected':'')+'>'+TYPE_LABELS[t]+'</option>'; }).join('');
+
+      var p = [];
+      p.push('<div class="panel-title">'+titlePrefix+'</div>');
+      p.push('<div class="form-group"><label>事项标题</label><input id="ev-title" value="'+esc(defaults.title)+'" placeholder="如：张三诉李四合同纠纷案开庭"></div>');
+      p.push('<div class="form-row">');
+      p.push('<div class="form-group"><label>日期</label><input type="date" id="ev-date" value="'+(defaults.date||todayStr())+'"></div>');
+      p.push('<div class="form-group"><label>类型</label><select id="ev-type">'+optHtml+'</select></div>');
+      p.push('</div>');
+      p.push('<div class="form-group"><label>备注</label><textarea id="ev-note" placeholder="备注或详情...">'+esc(defaults.note||'')+'</textarea></div>');
+      p.push('<div class="actions">');
+      p.push('<button class="btn-s" onclick="closeOverlay()">取消</button>');
+      p.push('<button class="btn-p" onclick="saveEvent()">&#x1F4BE; 保存</button>');
+      p.push('</div>');
+      openOverlay(p.join('\n'));
+    }
+
+    function saveEvent() {
+      var title = document.getElementById('ev-title').value.trim();
+      var date = document.getElementById('ev-date').value;
+      var type = document.getElementById('ev-type').value;
+      var note = document.getElementById('ev-note').value.trim();
+      if (!title) { alert('请填写事项标题'); return; }
+      if (!date) { alert('请选择日期'); return; }
+
+      var cal = loadCal();
+      if (editEventId) {
+        cal.events = (cal.events||[]).map(function(e){
+          if (String(e.id)===String(editEventId)) {
+            e.title=title; e.date=date; e.type=type; e.note=note;
+          }
+          return e;
+        });
+      } else {
+        cal.events = cal.events || [];
+        cal.events.push({
+          id: String(Date.now())+'_'+Math.random().toString(36).slice(2,8),
+          title: title,
+          date: date,
+          type: type,
+          note: note
+        });
+      }
+      saveCal(cal);
+      closeOverlay();
+      render();
+    }
+
+    function deleteEvent(id) {
+      if (!confirm('确定删除此日程？')) return;
+      var cal = loadCal();
+      cal.events = (cal.events||[]).filter(function(e){ return String(e.id)!==String(id); });
+      saveCal(cal);
+      closeOverlay();
+      render();
+    }
+
+    // ============================================================
+    // Overlay
+    // ============================================================
+    var overlay = document.getElementById('overlay');
+    var panelBody = document.getElementById('panelBody');
+
+    function openOverlay(html) { panelBody.innerHTML = html; overlay.classList.add('active'); }
+    function closeOverlay() { overlay.classList.remove('active'); editEventId=null; }
+    overlay.addEventListener('click', function(e){ if(e.target===overlay) closeOverlay(); });
+
+    // ============================================================
+    // Demo Data
+    // ============================================================
+    function seedDemoData() {
+      var cal = loadCal();
+      if (cal.events && cal.events.length > 0) return;
+
+      var today = new Date();
+      var y = today.getFullYear(), m = today.getMonth();
+      function d(day) { return y+'-'+pad(m+1)+'-'+pad(day); }
+      function dNext(day) {
+        var nm = m === 11 ? 0 : m + 1;
+        var ny = m === 11 ? y + 1 : y;
+        return ny+'-'+pad(nm+1)+'-'+pad(day);
+      }
+
+      var demos = [
+        { title:'张三诉李四合同纠纷案 — 开庭', date:d(13), type:'court', note:'锦江区人民法院 第3法庭 上午9:30' },
+        { title:'二审上诉状提交截止', date:d(18), type:'submit', note:'不服一审判决，需在判决书送达之日起15日内提交' },
+        { title:'王五案研讨会', date:d(15), type:'meeting', note:'讨论证据链完整性，准备质证意见' },
+        { title:'赵六民间借贷案 — 举证期限', date:d(9), type:'deadline', note:'举证期限到期，需完成全部证据提交' },
+        { title:'客户面谈 — 新委托', date:d(22), type:'meeting', note:'下午2:30 事务所会议室' },
+        { title:'劳动仲裁开庭', date:d(8), type:'court', note:'市劳动人事争议仲裁委员会 仲裁庭' },
+        { title:'上诉状起草截止', date:d(25), type:'deadline', note:'起草二审上诉状，需提交合伙人审核' },
+        { title:'执行异议申请书提交', date:dNext(3), type:'submit', note:'就执行标的提出异议' },
+        { title:'孙七案一审开庭', date:dNext(8), type:'court', note:'区人民法院 第5法庭 下午2:00' },
+        { title:'季度案件进度汇报', date:dNext(12), type:'meeting', note:'向合伙人汇报本季度承办案件进展' },
+        { title:'周八合同纠纷案 — 证据交换', date:dNext(5), type:'other', note:'准备证据目录及原件' },
+      ];
+
+      demos.forEach(function(ev){
+        cal.events = cal.events || [];
+        cal.events.push({
+          id: String(Date.now()) + '_' + Math.random().toString(36).slice(2,8),
+          title: ev.title,
+          date: ev.date,
+          type: ev.type,
+          note: ev.note
+        });
+      });
+      saveCal(cal);
+    }
+
+    // ============================================================
+    // Init
+    // ============================================================
+    seedDemoData();
+    syncCaseNodes();
+    render();
+  // ===== Auth check =====
+(function(){try{var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');if(!cur||!cur.username){window.location.href="../login.html";}}catch(e){window.location.href="../login.html";}})();
+</script>
+</body>
+</html>

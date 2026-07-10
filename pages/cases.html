@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>案件星 — 豆法星球</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0b0e1a;
+      color: #e0e6f0;
+      min-height: 100vh;
+    }
+    #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    /* ===== Nav ===== */
+    .nav-bar {
+      position: fixed; top: 0; left: 0; width: 100%;
+      z-index: 50;
+      background: rgba(11,14,26,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      padding: 10px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .nav-back {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #8892b0; padding: 6px 16px;
+      border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+    }
+    .nav-back:hover { background: rgba(255,255,255,0.1); color: #e0e6f0; }
+    .nav-title { font-size: 0.9rem; font-weight: 600; color: #e0e6f0; letter-spacing: 2px; }
+    .nav-count { font-size: 0.75rem; color: #3a4a6a; margin-left: auto; }
+
+    /* ===== Hero ===== */
+    .planet-hero {
+      position: relative; z-index: 10;
+      padding: 70px 20px 24px; text-align: center;
+    }
+    .planet-hero .big-icon {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.2rem; margin: 0 auto 8px;
+      background: radial-gradient(circle at 30% 30%, #c44a5a, #ee9ca7);
+      box-shadow: 0 0 40px rgba(196,74,90,0.2);
+    }
+    .planet-hero h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: 3px; }
+    .planet-hero .desc { font-size: 0.75rem; color: #5a6a8a; letter-spacing: 2px; margin-top: 3px; }
+
+    /* ===== Content ===== */
+    .content { position: relative; z-index: 10; max-width: 800px; margin: 0 auto; padding: 0 14px 80px; }
+
+    /* ===== Toolbar ===== */
+    .toolbar {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .toolbar .count { font-size: 0.8rem; color: #5a6a8a; }
+    .btn-add {
+      background: linear-gradient(135deg, #c44a5a, #ee9ca7);
+      border: none; color: #0b0e1a; font-weight: 700;
+      padding: 8px 20px; border-radius: 10px; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-add:hover { opacity: 0.85; }
+    .btn-s {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #8892b0; padding: 7px 18px; border-radius: 10px; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-s:hover { background: rgba(255,255,255,0.1); color: #e0e6f0; }
+    .btn-p {
+      background: linear-gradient(135deg, #c44a5a, #ee9ca7);
+      border: none; color: #0b0e1a; font-weight: 700;
+      padding: 7px 20px; border-radius: 10px; cursor: pointer; font-size: 0.82rem;
+    }
+    .btn-p:hover { opacity: 0.85; }
+    .btn-d {
+      background: rgba(200,60,60,0.15);
+      border: 1px solid rgba(200,60,60,0.3);
+      color: #ee9ca7; padding: 7px 18px; border-radius: 10px; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-d:hover { background: rgba(200,60,60,0.25); }
+    .spacer { flex: 1; }
+
+    /* ===== Case card ===== */
+    .case-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .case-card:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.12);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    }
+    .case-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .case-card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #e0e6f0;
+      line-height: 1.4;
+    }
+    .case-card-title .case-cause {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #5a6a8a;
+      margin-top: 2px;
+    }
+    .case-card-status {
+      font-size: 0.65rem;
+      padding: 2px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .status-active   { background: rgba(100,200,100,0.12); color: #64c864; }
+    .status-pending  { background: rgba(246,211,101,0.12); color: #f6d365; }
+    .status-closed   { background: rgba(238,156,167,0.12); color: #ee9ca7; }
+
+    .case-card-meta {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px;
+    }
+    .case-card-meta span {
+      font-size: 0.7rem; color: #5a6a8a;
+      background: rgba(255,255,255,0.03);
+      padding: 2px 10px; border-radius: 10px;
+    }
+    .case-card-records {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+    .case-card-records .rec-label {
+      font-size: 0.65rem; color: #3a4a6a; margin-bottom: 4px;
+    }
+    .case-card-records .rec-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 0;
+      font-size: 0.75rem;
+    }
+    .case-card-records .rec-item .rec-date {
+      color: #5a6a8a; min-width: 75px; flex-shrink: 0;
+    }
+    .case-card-records .rec-item .rec-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: #c44a5a; flex-shrink: 0;
+    }
+    .case-card-records .rec-item .rec-text {
+      color: #8892b0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* ===== Filters ===== */
+    .filter-bar { display: flex; gap: 5px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 3px 12px; border-radius: 20px; font-size: 0.72rem; cursor: pointer;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #5a6a8a; transition: all 0.2s;
+    }
+    .filter-chip:hover { border-color: rgba(255,255,255,0.15); color: #e0e6f0; }
+    .filter-chip.active { background: rgba(196,74,90,0.15); border-color: #c44a5a; color: #ee9ca7; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: #3a4a6a; }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.88rem; line-height: 1.8; }
+
+    /* ===== Overlay ===== */
+    .overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 100; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px);
+      align-items: center; justify-content: center;
+    }
+    .overlay.active { display: flex; }
+    .panel {
+      background: #131726; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px; padding: 24px 26px;
+      max-width: 700px; width: 92%; max-height: 88vh; overflow-y: auto; position: relative;
+    }
+    .panel-close { position: absolute; top: 12px; right: 16px; background: none; border: none; color: #5a6a8a; font-size: 1.1rem; cursor: pointer; }
+    .panel-close:hover { color: #e0e6f0; }
+    .panel-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: #e0e6f0; letter-spacing: 1px; padding-right: 28px; }
+
+    /* ===== Form ===== */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.7rem; color: #5a6a8a; margin-bottom: 4px; letter-spacing: 1px; }
+    .form-group input, .form-group textarea, .form-group select {
+      background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9px; color: #e0e6f0; padding: 9px 12px; font-family: inherit;
+      font-size: 0.85rem; width: 100%;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #c44a5a; }
+    .form-group textarea { min-height: 70px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* ===== Detail page ===== */
+    .detail-section { margin-bottom: 20px; }
+    .detail-section-title {
+      font-size: 0.72rem; color: #3a4a6a; letter-spacing: 2px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .detail-section-title::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.04); }
+
+    .detail-field { display: flex; margin-bottom: 5px; }
+    .detail-field .label { min-width: 60px; font-size: 0.75rem; color: #5a6a8a; }
+    .detail-field .value { font-size: 0.85rem; color: #e0e6f0; }
+    .detail-case-title { font-size: 1.2rem; font-weight: 600; color: #fff; }
+    .detail-case-cause { font-size: 0.85rem; color: #6a7a9a; margin-top: 2px; margin-bottom: 6px; }
+
+    /* ===== Timeline records ===== */
+    .timeline {
+      position: relative;
+      padding-left: 24px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px; top: 8px; bottom: 8px;
+      width: 2px;
+      background: rgba(255,255,255,0.06);
+    }
+    .tl-item {
+      position: relative;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    .tl-item:last-child { margin-bottom: 0; }
+    .tl-dot {
+      position: absolute;
+      left: -21px; top: 5px;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #c44a5a;
+      border: 2px solid #0b0e1a;
+      z-index: 2;
+    }
+    .tl-dot.phone   { background: #5ba8d4; }
+    .tl-dot.meeting { background: #96e6a1; }
+    .tl-dot.court   { background: #f6d365; }
+    .tl-dot.doc     { background: #d49a48; }
+    .tl-dot.other   { background: #5a6a8a; }
+
+    .tl-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .tl-date {
+      font-size: 0.72rem;
+      color: #5a6a8a;
+      background: rgba(255,255,255,0.03);
+      padding: 1px 8px;
+      border-radius: 8px;
+    }
+    .tl-type {
+      font-size: 0.65rem;
+      padding: 1px 8px;
+      border-radius: 8px;
+    }
+    .tl-type.phone   { background: rgba(91,168,212,0.12); color: #5ba8d4; }
+    .tl-type.meeting { background: rgba(150,230,161,0.12); color: #96e6a1; }
+    .tl-type.court   { background: rgba(246,211,101,0.12); color: #f6d365; }
+    .tl-type.doc     { background: rgba(212,154,72,0.12);  color: #d49a48; }
+    .tl-type.other   { background: rgba(90,106,138,0.12);  color: #8892b0; }
+
+    .tl-content {
+      font-size: 0.85rem;
+      color: #c8d0e0;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .tl-tools {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .tl-tools button {
+      background: none; border: none;
+      color: #3a4a6a; font-size: 0.62rem;
+      cursor: pointer; padding: 1px 6px;
+      border-radius: 6px;
+    }
+    .tl-tools button:hover { color: #c44a5a; background: rgba(255,255,255,0.03); }
+
+    /* ===== Add record form (inline in detail) ===== */
+    .add-record-form {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .add-record-form .arf-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .add-record-form .arf-row input[type="date"] {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #e0e6f0;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-family: inherit;
+    }
+    .add-record-form .arf-row select {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #e0e6f0;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+    }
+    .add-record-form textarea {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #e0e6f0;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      width: 100%;
+      min-height: 60px;
+      resize: vertical;
+    }
+    .add-record-form textarea:focus { outline: none; border-color: #c44a5a; }
+
+    .no-records { text-align: center; padding: 20px; color: #3a4a6a; font-size: 0.8rem; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+    @media (max-width:600px) {
+      .panel { padding: 18px; }
+      .form-row { grid-template-columns: 1fr; }
+      .detail-case-title { font-size: 1.05rem; }
+      .add-record-form .arf-row { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <div class="nav-bar">
+    <button class="nav-back" onclick="goHome()">← 返回</button>
+    <span class="nav-title">⚖️ 案件星</span>
+    <span class="nav-count" id="navCount"></span>
+  </div>
+
+  <div class="planet-hero">
+    <div class="big-icon">⚖️</div>
+    <h1>案件星</h1>
+    <div class="desc">案件管理 · 办案流程 · 节点记录</div>
+  </div>
+
+  <div class="content" id="contentArea"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="panel">
+      <button class="panel-close" onclick="closeOverlay()">✕</button>
+      <div id="panelBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Starfield =====
+    (function() {
+      var c = document.getElementById("starfield"), ctx = c.getContext("2d");
+      var stars = [];
+      function resize() { c.width = innerWidth; c.height = document.body.scrollHeight + 100; stars = Array.from({length:280},function(){ return {x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.3,a:Math.random()*0.6+0.15,s:Math.random()*0.25+0.03}; }); }
+      function draw() { ctx.clearRect(0,0,c.width,c.height); stars.forEach(function(s){ s.y+=s.s; if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;} ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,"+s.a+")"; ctx.fill(); }); requestAnimationFrame(draw); }
+      addEventListener("resize", resize); resize(); draw();
+    })();
+
+    function goHome() { window.location.href = "../index.html"; }
+
+    // ===== Data =====
+    var KEY = "doufa_data";
+    function loadData() {
+      try { var r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e) {}
+      return { notes:[], statutes:[], cases:[], templates:[], calendar:[], clients:[], files:[] };
+    }
+    function saveData(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+
+    // ===== State =====
+    var currentFilter = "all";
+    var viewingCaseId = null;
+
+    // ===== Record types =====
+    var RECORD_TYPES = [
+      { key: "phone",   label: "通话", icon: "📞" },
+      { key: "meeting", label: "会议", icon: "🤝" },
+      { key: "court",   label: "开庭", icon: "⚡" },
+      { key: "doc",     label: "文书", icon: "📄" },
+      { key: "other",   label: "其他", icon: "📌" },
+    ];
+
+    // ===== Render list =====
+    function render() {
+      var data = loadData();
+      var cases = data.cases || [];
+      document.getElementById("navCount").textContent = "共 " + cases.length + " 件";
+
+      var filtered = cases;
+      if (currentFilter === "active") filtered = cases.filter(function(c) { return c.status === "进行中"; });
+      else if (currentFilter === "pending") filtered = cases.filter(function(c) { return c.status === "待启动"; });
+      else if (currentFilter === "closed") filtered = cases.filter(function(c) { return c.status === "已结案"; });
+
+      var html = "";
+
+      // Filter bar
+      html += '<div class="filter-bar">' +
+        '<span class="filter-chip' + (currentFilter==="all"?" active":"") + '" onclick="setFilter(\'all\')">全部</span>' +
+        '<span class="filter-chip' + (currentFilter==="active"?" active":"") + '" onclick="setFilter(\'active\')">进行中</span>' +
+        '<span class="filter-chip' + (currentFilter==="pending"?" active":"") + '" onclick="setFilter(\'pending\')">待启动</span>' +
+        '<span class="filter-chip' + (currentFilter==="closed"?" active":"") + '" onclick="setFilter(\'closed\')">已结案</span>' +
+      "</div>";
+
+      // Toolbar
+      html += '<div class="toolbar"><span class="count">' + filtered.length + " 件</span>" +
+        '<button class="btn-add" onclick="showAdd()">新建案件</button></div>';
+
+      if (filtered.length === 0) {
+        html += '<div class="empty-state"><div class="emoji">🌑</div><p>还没有案件～<br>新建第一个案件吧 </p></div>';
+      } else {
+        // Sort by last updated or creation date (newest first)
+        filtered.sort(function(a, b) {
+          var aTime = a.updatedAt || a.createdAt || "";
+          var bTime = b.updatedAt || b.createdAt || "";
+          return bTime.localeCompare(aTime);
+        });
+
+        filtered.forEach(function(c) {
+          var records = c.records || [];
+          // Show last 2 records
+          var recent = records.slice(-2).reverse();
+
+          html += '<div class="case-card" onclick="showDetail(\'' + c.id + '\')">' +
+            '<div class="case-card-header">' +
+              '<div class="case-card-title">' + esc(c.title || "无标题") +
+                (c.cause ? '<span class="case-cause">' + esc(c.cause) + "</span>" : "") +
+              "</div>" +
+              '<span class="case-card-status status-' + statusClass(c.status) + '">' + (c.status || "待启动") + "</span>" +
+            "</div>" +
+            '<div class="case-card-meta">' +
+              (c.party1 ? "<span>" + esc(c.party1) + "</span>" : "") +
+              (c.party2 ? "<span>vs " + esc(c.party2) + "</span>" : "") +
+              (c.court ? "<span>" + esc(c.court) + "</span>" : "") +
+              (records.length > 0 ? "<span> " + records.length + " 条记录</span>" : "") +
+            "</div>";
+
+          if (recent.length > 0) {
+            html += '<div class="case-card-records"><div class="rec-label">📅 最新记录</div>';
+            recent.forEach(function(r) {
+              var typeInfo = RECORD_TYPES.find(function(t) { return t.key === r.type; });
+              var typeIcon = typeInfo ? typeInfo.icon : "📌";
+              var text = (r.content || "").substring(0, 50);
+              if ((r.content || "").length > 50) text += "...";
+              html += '<div class="rec-item">' +
+                '<span class="rec-date">' + (r.date || "") + "</span>" +
+                '<span class="rec-dot"></span>' +
+                '<span class="rec-text">' + typeIcon + " " + esc(text) + "</span></div>";
+            });
+            html += "</div>";
+          }
+
+          html += "</div>";
+        });
+      }
+
+      document.getElementById("contentArea").innerHTML = html;
+    }
+
+    function statusClass(s) {
+      if (s === "进行中") return "active";
+      if (s === "已结案") return "closed";
+      return "pending";
+    }
+
+    function setFilter(f) { currentFilter = f; render(); }
+
+    // ===== Detail view =====
+    function showDetail(caseId) {
+      var data = loadData();
+      var c = (data.cases || []).find(function(item) { return item.id === caseId; });
+      if (!c) return;
+      viewingCaseId = caseId;
+
+      var records = c.records || [];
+      // Sort records by date ascending
+      records.sort(function(a, b) { return (a.date || "").localeCompare(b.date || ""); });
+
+      var html = '<div class="detail-case-title">⚖️ ' + esc(c.title || "无标题") + "</div>" +
+        (c.cause ? '<div class="detail-case-cause">' + esc(c.cause) + "</div>" : "");
+
+      // Basic info section
+      html += '<div class="detail-section" style="margin-top:12px;"><div class="detail-section-title">📋 基本信息</div>';
+      html += '<div class="detail-field"><span class="label">状态</span><span class="value"><span class="case-card-status status-' + statusClass(c.status) + '">' + (c.status || "待启动") + "</span></span></div>";
+      if (c.party1) html += '<div class="detail-field"><span class="label">当事人</span><span class="value">' + esc(c.party1) + "</span></div>";
+      if (c.party2) html += '<div class="detail-field"><span class="label">相对方</span><span class="value">' + esc(c.party2) + "</span></div>";
+      if (c.court) html += '<div class="detail-field"><span class="label">法院</span><span class="value">' + esc(c.court) + "</span></div>";
+      html += "</div>";
+
+      // Timeline records
+      html += '<div class="detail-section"><div class="detail-section-title">📅 办案流程记录 <span style="color:#c44a5a;font-size:0.7rem;font-weight:400;">' + records.length + " 条</span></div>";
+
+      // Add record form
+      html += '<div class="add-record-form">' +
+        '<div class="arf-row">' +
+          '<input type="date" id="recDate" value="' + todayStr() + '">' +
+          '<select id="recType">' +
+            RECORD_TYPES.map(function(t) { return '<option value="' + t.key + '">' + t.icon + " " + t.label + "</option>"; }).join("") +
+          '</select>' +
+        "</div>" +
+        '<textarea id="recContent" placeholder="记录此节点的沟通情况或案件进展..." rows="2"></textarea>' +
+        '<label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:0.75rem;color:#7ac7c4;cursor:pointer;">' +
+          '<input type="checkbox" id="recIsNode" checked> &#x1F4C5; 标记为日历节点（同步到日历星）' +
+        '</label>' +
+        '<div class="actions" style="margin-top:8px;">' +
+          '<button class="btn-p" style="padding:5px 16px;font-size:0.78rem;" onclick="addRecord(\'' + caseId + '\')">添加记录</button>' +
+        "</div></div>";
+
+      if (records.length === 0) {
+        html += '<div class="no-records">还没有办案记录，在上方添加第一条 </div>';
+      } else {
+        html += '<div class="timeline">';
+        records.forEach(function(r, idx) {
+          var typeInfo = RECORD_TYPES.find(function(t) { return t.key === r.type; }) || RECORD_TYPES[4];
+          html += '<div class="tl-item" onclick="editRecord(\'' + caseId + "'," + idx + ')">' +
+            '<div class="tl-dot ' + r.type + '"></div>' +
+            '<div class="tl-header">' +
+              '<span class="tl-date">' + (r.date || "") + (r.isNode ? ' <span style="color:#7ac7c4;font-size:0.65rem;">&#x1F4C5;</span>' : '') + "</span>" +
+              '<span class="tl-type ' + r.type + '">' + typeInfo.icon + " " + typeInfo.label + "</span>" +
+            "</div>" +
+            '<div class="tl-content">' + esc(r.content || "") + "</div>" +
+            '<div class="tl-tools">' +
+              '<button onclick="event.stopPropagation();deleteRecord(\'' + caseId + "'," + idx + ')">✕ 删除</button>' +
+            "</div></div>";
+        });
+        html += "</div>";
+      }
+      html += "</div>";
+
+      // Actions
+      html += '<div class="actions" style="border-top:1px solid rgba(255,255,255,0.04);padding-top:14px;">' +
+        '<button class="btn-d" onclick="confirmDelete(\'' + caseId + '\')">删除案件</button>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn-s" onclick="showEdit(\'' + caseId + '\')">编辑案件</button></div>';
+
+      openOverlay(html);
+    }
+
+    // ===== Record management =====
+    function addRecord(caseId) {
+      var date = document.getElementById("recDate").value;
+      var type = document.getElementById("recType").value;
+      var content = document.getElementById("recContent").value.trim();
+      if (!content) { alert("请输入记录内容"); return; }
+      if (!date) { alert("请选择日期"); return; }
+
+      var data = loadData();
+      var c = (data.cases || []).find(function(item) { return item.id === caseId; });
+      if (!c) return;
+
+      if (!c.records) c.records = [];
+      var isNode = document.getElementById('recIsNode') && document.getElementById('recIsNode').checked;
+      c.records.push({ date: date, type: type, content: content, isNode: isNode });
+      if (!c.updatedAt) c.updatedAt = new Date().toISOString();
+      else c.updatedAt = new Date().toISOString();
+      saveData(data);
+      showDetail(caseId);
+    }
+
+    function editRecord(caseId, idx) {
+      var data = loadData();
+      var c = (data.cases || []).find(function(item) { return item.id === caseId; });
+      if (!c || !c.records) return;
+      var r = c.records[idx];
+      if (!r) return;
+
+      var html = '<div class="panel-title" style="margin-bottom:12px;"> 编辑记录</div>';
+      html += '<div class="form-group"><label>日期</label><input type="date" id="erDate" value="' + (r.date || '') + '"></div>';
+      html += '<div class="form-group"><label>类型</label><select id="erType">' +
+        RECORD_TYPES.map(function(t) { return '<option value="' + t.key + '"' + (r.type === t.key ? ' selected' : '') + '>' + t.icon + ' ' + t.label + '</option>'; }).join('') +
+      '</select></div>';
+      html += '<div class="form-group"><label>内容</label><textarea id="erContent" rows="4">' + esc(r.content || '') + '</textarea></div>';
+      html += '<div class="actions"><button class="btn-s" onclick="closeOverlay();showDetail(\'' + caseId + '\')">取消</button>' +
+        '<button class="btn-p" onclick="saveRecord(\'' + caseId + '\',' + idx + ')">保存</button></div>';
+
+      var panel = document.getElementById('panelBody');
+      panel.innerHTML = html;
+    }
+
+    function saveRecord(caseId, idx) {
+      var date = document.getElementById('erDate').value;
+      var type = document.getElementById('erType').value;
+      var content = document.getElementById('erContent').value.trim();
+      if (!content) { alert('请输入内容'); return; }
+
+      var data = loadData();
+      var c = (data.cases || []).find(function(item) { return item.id === caseId; });
+      if (!c || !c.records) return;
+      c.records[idx] = { date: date, type: type, content: content };
+      c.updatedAt = new Date().toISOString();
+      saveData(data);
+      showDetail(caseId);
+    }
+
+    function deleteRecord(caseId, idx) {
+      if (!confirm('确定删除此记录？')) return;
+      var data = loadData();
+      var c = (data.cases || []).find(function(item) { return item.id === caseId; });
+      if (!c || !c.records) return;
+      c.records.splice(idx, 1);
+      c.updatedAt = new Date().toISOString();
+      saveData(data);
+      showDetail(caseId);
+    }
+
+    // ===== Add / Edit case =====
+    function showAdd() { showEditor(null); }
+
+    function showEdit(caseId) {
+      var data = loadData();
+      var c = (data.cases || []).find(function(item) { return item.id === caseId; });
+      showEditor(c);
+    }
+
+    function showEditor(existing) {
+      var html = '<div class="panel-title">' + (existing ? '编辑案件' : '新建案件') + '</div>';
+
+      var fields = [
+        { key: 'title', label: '案件名称 *', type: 'text', val: existing ? (existing.title || '') : '' },
+        { key: 'cause', label: '案由', type: 'text', val: existing ? (existing.cause || '') : '' },
+        { key: 'party1', label: '当事人/委托人', type: 'text', val: existing ? (existing.party1 || '') : '' },
+        { key: 'party2', label: '相对方', type: 'text', val: existing ? (existing.party2 || '') : '' },
+        { key: 'court', label: '受理法院', type: 'text', val: existing ? (existing.court || '') : '' },
+        { key: 'status', label: '状态', type: 'select', options: ['待启动','进行中','已结案'], val: existing ? (existing.status || '待启动') : '待启动' },
+      ];
+
+      fields.forEach(function(f) {
+        html += '<div class="form-group"><label>' + f.label + '</label>';
+        if (f.type === 'select') {
+          var opts = f.options.map(function(o) { return '<option value="' + o + '"' + (f.val === o ? ' selected' : '') + '>' + o + '</option>'; }).join('');
+          html += '<select id="ef-' + f.key + '">' + opts + '</select>';
+        } else {
+          html += '<input id="ef-' + f.key + '" value="' + esc(f.val) + '">';
+        }
+        html += '</div>';
+      });
+
+      html += '<div class="actions"><button class="btn-s" onclick="closeOverlay()">取消</button>' +
+        '<button class="btn-p" onclick="saveEditor(' + (existing ? "'" + existing.id + "'" : 'null') + ')">保存</button></div>';
+
+      openOverlay(html);
+    }
+
+    function saveEditor(existingId) {
+      var fields = ['title','cause','party1','party2','court','status'];
+      var item = {};
+      fields.forEach(function(k) {
+        var el = document.getElementById('ef-' + k);
+        if (el) item[k] = el.value.trim();
+      });
+      if (!item.title) { alert('请输入案件名称'); return; }
+      if (!item.status) item.status = '待启动';
+
+      var data = loadData();
+      if (existingId) {
+        var idx = (data.cases || []).findIndex(function(c) { return c.id === existingId; });
+        if (idx >= 0) {
+          data.cases[idx] = { ...data.cases[idx], ...item, updatedAt: new Date().toISOString() };
+        }
+      } else {
+        var newCase = {
+          id: 'case_' + Date.now().toString(36),
+          title: item.title,
+          cause: item.cause || '',
+          party1: item.party1 || '',
+          party2: item.party2 || '',
+          court: item.court || '',
+          status: item.status,
+          records: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        if (!data.cases) data.cases = [];
+        data.cases.unshift(newCase);
+      }
+      saveData(data);
+      closeOverlay();
+      render();
+    }
+
+    function confirmDelete(caseId) {
+      if (!confirm('确定删除此案件？所有办案记录将一并移除。')) return;
+      var data = loadData();
+      data.cases = (data.cases || []).filter(function(c) { return c.id !== caseId; });
+      saveData(data);
+      closeOverlay();
+      render();
+    }
+
+    // ===== Utility =====
+    function todayStr() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    function esc(s) {
+      if (typeof s !== 'string') return '';
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+    }
+
+    // ===== Overlay =====
+    var overlay = document.getElementById('overlay');
+    var panelBody = document.getElementById('panelBody');
+
+    function openOverlay(html) { panelBody.innerHTML = html; overlay.classList.add('active'); }
+    function closeOverlay() { overlay.classList.remove('active'); viewingCaseId = null; }
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeOverlay(); });
+
+    // ===== Init =====
+    // Migrate: ensure old cases have IDs and records array
+    (function() {
+      var data = loadData();
+      var changed = false;
+      (data.cases || []).forEach(function(c) {
+        if (!c.id) { c.id = 'case_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,5); changed = true; }
+        if (!c.records) { c.records = []; changed = true; }
+      });
+      if (changed) saveData(data);
+    })();
+
+    render();
+  // ===== Auth check =====
+(function(){try{var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');if(!cur||!cur.username){window.location.href="../login.html";}}catch(e){window.location.href="../login.html";}})();
+</script>
+</body>
+</html>

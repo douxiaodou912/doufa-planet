@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>初始化豆法星球数据</title></head>
+<body style="font-family:sans-serif;padding:40px;background:#f5f3f0;text-align:center;line-height:2;">
+<h2>🪐 数据初始化</h2>
+<div id="status">加载中...</div>
+<script>
+(function(){
+  const KEY = 'doufa_data';
+  let data;
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) data = JSON.parse(r);
+  } catch(e) {}
+
+  if (!data) {
+    data = { notes: [], statutes: [], cases: [], templates: [], calendar: [] };
+  }
+
+  // 添加建设工程司法解释二
+  const statute = {
+    name: '最高人民法院关于审理建设工程施工合同纠纷案件适用法律问题的解释（二）',
+    category: '建设工程/司法解释',
+    promulgator: '最高人民法院',
+    date: '2026-06-30',
+    url: 'https://www.court.gov.cn/fabu/xiangqing/504221.html',
+    note: '法释〔2026〕12号，2026年3月17日审判委员会第1969次会议通过，2026年6月30日起施行。共23条。\n\n核心变化：\n1. 招标投标秩序从严规制\n2. 挂靠零容忍（第3-5条）\n3. 实际施工人规则重大变革（第6条）— 旧解释一第43条废止\n4. 固定总价调整限制（第9-10条）\n5. 审计条款约束（第13条）\n6. 质保金返还（第14条）\n7. 优先受偿权细化（第17-21条）'
+  };
+
+  // 检查是否已存在
+  const exists = data.statutes.some(s => s.name.includes('建设工程施工合同') && s.date === '2026-06-30');
+  if (!exists) {
+    data.statutes.unshift(statute);
+    localStorage.setItem(KEY, JSON.stringify(data));
+    document.getElementById('status').innerHTML = '✅ <strong>数据已写入！</strong><br>法规星现在包含建设工程司法解释（二）';
+  } else {
+    document.getElementById('status').innerHTML = 'ℹ️ 数据已存在，无需重复添加。';
+  }
+
+  // 显示所有法规
+  const d = JSON.parse(localStorage.getItem(KEY));
+  let list = '<h3 style="margin-top:30px;">法规星现有内容：</h3><ul style="list-style:none;padding:0;">';
+  d.statutes.forEach(s => {
+    list += '<li style="padding:8px;background:rgba(0,0,0,0.03);margin:4px 0;border-radius:8px;">📜 ' + s.name + ' <span style="color:#888;font-size:0.85rem;">(' + s.category + ')</span></li>';
+  });
+  list += '</ul>';
+  document.getElementById('status').innerHTML += list;
+
+  document.getElementById('status').innerHTML += '<p style="margin-top:20px;"><a href="pages/statutes.html" style="background:#f7971e;color:#fff;padding:12px 28px;border-radius:12px;text-decoration:none;font-weight:600;display:inline-block;">👉 进入法规星查看</a></p>';
+  document.getElementById('status').innerHTML += '<p><a href="index.html" style="color:#888;">← 返回首页</a></p>';
+})();
+</script>
+</body>
+</html>

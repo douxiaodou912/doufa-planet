@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搜索星 — 豆法星球</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#0b0e1a;color:#e0e6f0;min-height:100vh;
+}
+#starfield{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+.nav-bar{
+  position:fixed;top:0;left:0;width:100%;z-index:50;
+  background:rgba(11,14,26,0.88);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  padding:10px 20px;display:flex;align-items:center;gap:12px;
+}
+.nav-back{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#8892b0;padding:6px 16px;border-radius:20px;cursor:pointer;font-size:0.8rem;}
+.nav-back:hover{background:rgba(255,255,255,0.1);color:#e0e6f0;}
+.nav-title{font-size:0.9rem;font-weight:600;color:#e0e6f0;letter-spacing:2px;}
+.nav-meta{font-size:0.75rem;color:#3a4a6a;margin-left:auto;}
+
+.planet-hero{
+  position:relative;z-index:10;padding:70px 20px 10px;text-align:center;
+}
+.planet-hero .big-icon{
+  width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;margin:0 auto 6px;
+  background:radial-gradient(circle at 30% 30%,#d4fc79,#96e6a1);
+  box-shadow:0 0 40px rgba(150,230,161,0.2);
+}
+.planet-hero h1{font-size:1.4rem;font-weight:700;letter-spacing:3px;}
+.planet-hero .desc{font-size:0.75rem;color:#5a6a8a;letter-spacing:2px;margin-top:3px;}
+
+.content{position:relative;z-index:10;max-width:820px;margin:0 auto;padding:0 14px 80px;}
+
+/* ===== Search Box ===== */
+.search-box{
+  position:relative;margin:12px 0;display:flex;gap:8px;align-items:stretch;
+}
+.search-box input{
+  flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:14px;color:#e0e6f0;padding:14px 18px;font-size:1rem;font-family:inherit;
+  transition:border-color 0.3s,box-shadow 0.3s;
+}
+.search-box input:focus{outline:none;border-color:#96e6a1;box-shadow:0 0 20px rgba(150,230,161,0.08);}
+.search-box input::placeholder{color:#3a4a6a;}
+.search-box .clear-btn{
+  position:absolute;right:76px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:#3a4a6a;cursor:pointer;font-size:1rem;padding:4px 8px;
+}
+.search-box .clear-btn:hover{color:#8892b0;}
+.search-box .go-btn{
+  background:linear-gradient(135deg,#d4fc79,#96e6a1);border:none;color:#0b0e1a;
+  font-weight:700;padding:0 24px;border-radius:14px;cursor:pointer;font-size:0.9rem;letter-spacing:1px;
+  transition:opacity 0.2s;
+}
+.search-box .go-btn:hover{opacity:0.85;}
+
+/* ===== Filter chips ===== */
+.filter-row{
+  display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;
+  -webkit-overflow-scrolling:touch;
+}
+.filter-row::-webkit-scrollbar{height:2px;}
+.filter-row::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.04);border-radius:2px;}
+.filter-chip{
+  flex-shrink:0;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);
+  color:#3a4a6a;padding:4px 12px;border-radius:16px;cursor:pointer;font-size:0.72rem;
+  transition:all 0.2s;white-space:nowrap;
+}
+.filter-chip:hover{background:rgba(255,255,255,0.05);color:#5a6a8a;}
+.filter-chip.active{background:rgba(150,230,161,0.12);border-color:rgba(150,230,161,0.25);color:#96e6a1;font-weight:600;}
+.filter-chip .chip-count{font-size:0.6rem;opacity:0.5;margin-left:3px;}
+
+/* ===== Search stats ===== */
+.search-stats{font-size:0.7rem;color:#3a4a6a;margin-bottom:10px;display:flex;gap:12px;align-items:center;}
+.search-stats .stat-num{color:#8892b0;font-weight:600;}
+
+/* ===== History / suggestions ===== */
+.suggestions{
+  position:absolute;z-index:30;top:100%;left:0;right:80px;margin-top:2px;
+  background:#131827;border:1px solid rgba(255,255,255,0.08);border-radius:14px;
+  overflow:hidden;display:none;box-shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+.suggestions.show{display:block;}
+.sugg-item{
+  padding:10px 16px;cursor:pointer;font-size:0.82rem;color:#8892b0;
+  display:flex;align-items:center;gap:10px;transition:background 0.15s;
+}
+.sugg-item:hover{background:rgba(255,255,255,0.04);color:#e0e6f0;}
+.sugg-item .sugg-icon{font-size:0.8rem;opacity:0.4;}
+.sugg-item .sugg-tag{
+  font-size:0.6rem;color:#3a4a6a;margin-left:auto;background:rgba(255,255,255,0.03);padding:1px 8px;border-radius:8px;
+}
+.sugg-head{font-size:0.65rem;color:#3a4a6a;padding:8px 16px 4px;letter-spacing:1px;}
+
+/* ===== Result sections ===== */
+.section{
+  margin-bottom:12px;border-radius:16px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.03);
+}
+.section-header{
+  display:flex;align-items:center;gap:8px;padding:10px 16px;
+  background:rgba(255,255,255,0.02);cursor:pointer;transition:background 0.15s;
+}
+.section-header:hover{background:rgba(255,255,255,0.04);}
+.section-header .sec-icon{font-size:1.1rem;}
+.section-header .sec-name{font-weight:600;font-size:0.85rem;}
+.section-header .sec-count{font-size:0.7rem;color:#3a4a6a;margin-left:auto;}
+.section-header .sec-arrow{font-size:0.7rem;color:#3a4a6a;transition:transform 0.2s;}
+.section-header .sec-arrow.open{transform:rotate(180deg);}
+
+.result-item{
+  padding:10px 16px;cursor:pointer;transition:background 0.15s;
+  border-top:1px solid rgba(255,255,255,0.02);
+  display:flex;flex-direction:column;gap:2px;
+}
+.result-item:hover{background:rgba(255,255,255,0.03);}
+.result-item .ri-title{font-size:0.88rem;font-weight:600;display:flex;align-items:center;gap:6px;}
+.result-item .ri-preview{font-size:0.75rem;color:#5a6a8a;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
+.result-item .ri-meta{font-size:0.65rem;color:#3a4a6a;display:flex;gap:8px;align-items:center;}
+.result-item .ri-meta .hl-keyword{color:#96e6a1;}
+.result-item .ri-tag{
+  font-size:0.6rem;padding:0 6px;border-radius:6px;
+}
+.result-item .ri-tag.notes{background:rgba(246,211,101,0.1);color:#f6d365;}
+.result-item .ri-tag.statutes{background:rgba(122,199,196,0.1);color:#7ac7c4;}
+.result-item .ri-tag.cases{background:rgba(196,74,90,0.1);color:#ee9ca7;}
+.result-item .ri-tag.templates{background:rgba(246,211,101,0.1);color:#fda085;}
+.result-item .ri-tag.calendar{background:rgba(238,156,167,0.1);color:#ee9ca7;}
+.result-item .ri-tag.docs{background:rgba(150,230,161,0.1);color:#96e6a1;}
+
+.ri-match{font-size:0.68rem;color:#3a4a6a;margin-top:2px;}
+
+/* ===== Empty / idle ===== */
+.idle-state{text-align:center;padding:60px 20px;}
+.idle-state .emoji{font-size:3.5rem;margin-bottom:10px;}
+.idle-state p{color:#3a4a6a;font-size:0.85rem;line-height:1.6;}
+.idle-state .hot-words{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.idle-state .hot-words button{
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.04);
+  color:#5a6a8a;padding:5px 14px;border-radius:16px;cursor:pointer;font-size:0.78rem;
+}
+.idle-state .hot-words button:hover{background:rgba(255,255,255,0.06);color:#8892b0;}
+
+/* ===== Overlay (shared) ===== */
+.overlay{
+  display:none;position:fixed;z-index:100;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;
+}
+.overlay.active{display:flex;}
+.panel{
+  background:#131827;border:1px solid rgba(255,255,255,0.1);border-radius:24px;
+  padding:28px;max-width:580px;width:92%;max-height:82vh;overflow-y:auto;position:relative;
+  animation:panel-in 0.25s ease-out;
+}
+@keyframes panel-in{from{opacity:0;transform:scale(0.92) translateY(15px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.panel-close{position:absolute;top:14px;right:18px;background:none;border:none;color:#5a6a8a;font-size:1.4rem;cursor:pointer;}
+.panel-close:hover{color:#fff;}
+.panel-title{font-size:1.1rem;font-weight:700;margin-bottom:12px;line-height:1.4;}
+.field{margin-bottom:8px;}
+.field-label{font-size:0.65rem;color:#5a6a8a;letter-spacing:1px;margin-bottom:2px;}
+.field-value{font-size:0.85rem;line-height:1.5;white-space:pre-wrap;}
+.field-value a{color:#96e6a1;text-decoration:none;}
+.field-value a:hover{text-decoration:underline;}
+.actions{display:flex;gap:10px;margin-top:12px;justify-content:flex-end;}
+.btn-s{
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+  color:#8892b0;padding:7px 16px;border-radius:10px;cursor:pointer;font-size:0.78rem;
+}
+.btn-s:hover{background:rgba(255,255,255,0.1);color:#e0e6f0;}
+.btn-p{
+  background:linear-gradient(135deg,#d4fc79,#96e6a1);border:none;color:#0b0e1a;
+  font-weight:700;padding:7px 20px;border-radius:10px;cursor:pointer;font-size:0.8rem;
+}
+.btn-p:hover{opacity:0.85;}
+.btn-link{
+  background:rgba(150,230,161,0.1);border:1px solid rgba(150,230,161,0.15);
+  color:#96e6a1;padding:7px 16px;border-radius:10px;cursor:pointer;font-size:0.78rem;
+}
+.btn-link:hover{background:rgba(150,230,161,0.2);}
+
+.tag{
+  display:inline-block;background:rgba(255,255,255,0.04);border-radius:12px;
+  padding:1px 10px;font-size:0.7rem;color:#8892b0;margin:1px;
+}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px;}
+@media(max-width:640px){
+  .search-box input{font-size:0.9rem;padding:12px 14px;}
+  .search-box .go-btn{padding:0 16px;}
+  .panel{padding:20px;}
+}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<div class="nav-bar">
+  <button class="nav-back" onclick="goHome()">&larr; 返回</button>
+  <span class="nav-title">&#x1F50D; 搜索星</span>
+  <span class="nav-meta">水星 · 全域穿透</span>
+</div>
+
+<div class="planet-hero">
+  <div class="big-icon">&#x1F50D;</div>
+  <h1>搜索星</h1>
+  <div class="desc">搜遍豆法全星球的知识</div>
+</div>
+
+<div class="content" id="contentArea"></div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <button class="panel-close" onclick="closeOverlay()">&times;</button>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var c=document.getElementById('starfield'),ctx=c.getContext('2d');
+  var stars=[];
+  function resize(){c.width=innerWidth;c.height=document.body.scrollHeight+100;stars=Array.from({length:250},function(){return{x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.3,a:Math.random()*0.6+0.15,s:Math.random()*0.25+0.03};});}
+  function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(function(s){s.y+=s.s;if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+s.a+')';ctx.fill();});requestAnimationFrame(draw);}
+  addEventListener('resize',resize);resize();draw();
+})();
+
+function goHome(){window.location.href='../index.html';}
+
+// ============================================================
+// Data helpers
+// ============================================================
+function esc(s){if(typeof s!=='string')return '';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function loadAllData(){
+  var r={};
+  try{var d=JSON.parse(localStorage.getItem('doufa_data')||'{}');r.notes=d.notes||[];r.statutes=d.statutes||[];r.cases=d.cases||[];r.templates=d.templates||[];r.calendar=[];}catch(e){r.notes=[];r.statutes=[];r.cases=[];r.templates=[];r.calendar=[];}
+  // calendar data has its own key
+  try{var cd=JSON.parse(localStorage.getItem('doufa_calendar_data')||'{}');r.calendar=cd.events||[];}catch(e){r.calendar=[];}
+  // generated docs
+  try{var gd=JSON.parse(localStorage.getItem('doufa_generated_docs')||'[]');r.docs=gd;}catch(e){r.docs=[];}
+  return r;
+}
+
+// ============================================================
+// Search engine (grep across all planets)
+// ============================================================
+function findAll(q, filterKeys) {
+  if (!q.trim()) return {};
+  var data = loadAllData();
+  var keyword = q.toLowerCase();
+  var allSections = filterKeys || ['notes','statutes','cases','templates','calendar','docs'];
+  var result = {};
+
+  var STAR = {notes:['&#x1F4DD;','笔记星','#f6d365'],statutes:['&#x1F4DC;','法规星','#7ac7c4'],cases:['&#x2696;&#xFE0F;','案件星','#ee9ca7'],templates:['&#x1F4CB;','模板星','#fda085'],calendar:['&#x1F4C5;','日历星','#ee9ca7'],docs:['&#x1F4C4;','生成文书','#96e6a1']};
+
+  allSections.forEach(function(key){
+    var items = data[key] || [];
+    var hits = [];
+    var searchFields = [];
+
+    if (key === 'notes') searchFields = ['title','content','tags'];
+    else if (key === 'statutes') searchFields = ['name','category','promulgator','note','url'];
+    else if (key === 'cases') searchFields = ['title','party1','party2','court','cause','note','caseNo'];
+    else if (key === 'templates') searchFields = ['name','category','desc','content'];
+    else if (key === 'calendar') searchFields = ['title','note','type'];
+    else if (key === 'docs') searchFields = ['title','content'];
+
+    items.forEach(function(item, idx){
+      var matched = false;
+      var matchField = '';
+      var displayTitle = '';
+
+      searchFields.forEach(function(f){
+        var val = item[f];
+        if (typeof val === 'string' && val.toLowerCase().indexOf(keyword) >= 0) { matched = true; matchField = f; }
+        if (Array.isArray(val)) {
+          val.forEach(function(v){ if (typeof v==='string' && v.toLowerCase().indexOf(keyword)>=0) {matched=true;matchField=f;} });
+        }
+      });
+
+      if (!matched) return;
+
+      if (key === 'notes') displayTitle = item.title || '无标题';
+      else if (key === 'statutes') displayTitle = item.name || '无标题';
+      else if (key === 'cases') displayTitle = item.title || item.cause || '案件';
+      else if (key === 'templates') displayTitle = item.name || '模板';
+      else if (key === 'calendar') displayTitle = item.title || '日程';
+      else if (key === 'docs') displayTitle = item.title || '文书';
+
+      var preview = '';
+      searchFields.forEach(function(f){
+        if (matched && !preview) {
+          var v = typeof item[f]==='string' ? item[f] : '';
+          if (v.toLowerCase().indexOf(keyword) >= 0) {
+            preview = snippet(v, keyword);
+          }
+        }
+      });
+      if (!preview) preview = '';
+
+      hits.push({ id:item.id || idx, title:displayTitle, preview:preview, matchField:matchField, raw:item, index:idx });
+    });
+
+    if (hits.length > 0) {
+      result[key] = { hits:hits, info:STAR[key] };
+    }
+  });
+
+  return result;
+}
+
+function snippet(text, keyword) {
+  if (!text) return '';
+  var idx = text.toLowerCase().indexOf(keyword);
+  if (idx < 0) return text.substring(0, 80);
+  var start = Math.max(0, idx - 20);
+  var end = Math.min(text.length, idx + keyword.length + 40);
+  var snip = (start > 0 ? '…' : '') + text.substring(start, end) + (end < text.length ? '…' : '');
+  return snip;
+}
+
+// ============================================================
+// Search history
+// ============================================================
+var HIST_KEY = 'doufa_search_history';
+
+function getHistory() {
+  try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]');}
+  catch(e){return [];}
+}
+
+function addHistory(q) {
+  q = q.trim();
+  if (!q) return;
+  var h = getHistory();
+  var idx = h.indexOf(q);
+  if (idx >= 0) h.splice(idx, 1);
+  h.unshift(q);
+  if (h.length > 20) h = h.slice(0, 20);
+  localStorage.setItem(HIST_KEY, JSON.stringify(h));
+}
+
+function clearHistory() {
+  localStorage.removeItem(HIST_KEY);
+}
+
+// ============================================================
+// State
+// ============================================================
+var currentQuery = '';
+var activeFilters = [];  // empty = all
+var searchTimer = null;
+var showingSuggestions = false;
+
+// ============================================================
+// Render
+// ============================================================
+function render() {
+  var area = document.getElementById('contentArea');
+  var parts = [];
+
+  // Search box
+  parts.push('<div class="search-box" style="position:relative;">');
+  parts.push('<input id="searchInput" type="text" value="'+esc(currentQuery)+'" placeholder="搜笔记、法规、案件、模板、日程..." autofocus onkeydown="if(event.key===\'Enter\')doSearch()">');
+  if (currentQuery) {
+    parts.push('<button class="clear-btn" onclick="clearSearch()">&times;</button>');
+  }
+  parts.push('<button class="go-btn" onclick="doSearch()">搜索</button>');
+
+  // Suggestions dropdown
+  parts.push('<div class="suggestions" id="suggBox">');
+  parts.push('</div>');
+
+  parts.push('</div>');
+
+  // Filters
+  var FILTERS = [
+    {key:'notes',name:'笔记',icon:'&#x1F4DD;'},
+    {key:'statutes',name:'法规',icon:'&#x1F4DC;'},
+    {key:'cases',name:'案件',icon:'&#x2696;&#xFE0F;'},
+    {key:'templates',name:'模板',icon:'&#x1F4CB;'},
+    {key:'calendar',name:'日程',icon:'&#x1F4C5;'},
+    {key:'docs',name:'文书',icon:'&#x1F4C4;'},
+  ];
+
+  parts.push('<div class="filter-row">');
+  parts.push('<span class="filter-chip'+(activeFilters.length===0?' active':'')+'" onclick="activeFilters=[];render()">&#x1F30C; 全部</span>');
+  FILTERS.forEach(function(f){
+    parts.push('<span class="filter-chip'+(activeFilters.indexOf(f.key)>=0?' active':'')+'" onclick="toggleFilter(\''+f.key+'\')">'+f.icon+' '+f.name+'</span>');
+  });
+  parts.push('</div>');
+
+  if (!currentQuery.trim()) {
+    // Idle state with hot words and history
+    parts.push(renderIdleState());
+  } else {
+    parts.push(renderResults());
+  }
+
+  area.innerHTML = parts.join('\n');
+
+  // Bind search input
+  var inp = document.getElementById('searchInput');
+  if (inp) {
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+
+  // Show suggestions if needed
+  updateSuggestions();
+}
+
+function renderIdleState() {
+  var parts = [];
+  parts.push('<div class="idle-state">');
+  parts.push('<div class="emoji">&#x1F30C;</div>');
+  parts.push('<p>在搜索框中输入关键词，系统将自动检索<br>全星球的笔记、法规、案件、模板、日程和已生成的文书</p>');
+
+  var hotWords = ['借贷合同','买卖合同','劳动争议','财产保全','执行异议','离婚','上诉状','侵权','违约金','管辖'];
+  parts.push('<div class="hot-words">');
+  hotWords.forEach(function(w){
+    parts.push('<button onclick="currentQuery=\''+esc(w)+'\';render();doSearch()">'+esc(w)+'</button>');
+  });
+  parts.push('</div>');
+
+  var hist = getHistory();
+  if (hist.length > 0) {
+    parts.push('<div style="margin-top:20px;color:#3a4a6a;font-size:0.7rem;letter-spacing:1px;">&#x1F4C4; 近期搜索记录</div>');
+    parts.push('<div class="hot-words">');
+    hist.slice(0, 8).forEach(function(w){
+      parts.push('<button onclick="currentQuery=\''+esc(w)+'\';render();doSearch()">'+esc(w)+'</button>');
+    });
+    parts.push('<button style="color:#3a4a6a;font-size:0.65rem;" onclick="clearHistory();render()">清除记录</button>');
+    parts.push('</div>');
+  }
+
+  parts.push('</div>');
+  return parts.join('\n');
+}
+
+function renderResults() {
+  var t0 = Date.now();
+  var result = findAll(currentQuery, activeFilters.length > 0 ? activeFilters : null);
+  var elapsed = Date.now() - t0;
+  var parts = [];
+
+  var total = 0;
+  Object.keys(result).forEach(function(k){ total += result[k].hits.length; });
+
+  // Stats
+  parts.push('<div class="search-stats">');
+  parts.push('找到 <span class="stat-num">'+total+'</span> 条结果');
+  if (total > 0) {
+    parts.push('&#xb7; 用时 <span class="stat-num">'+elapsed+'</span>ms');
+  }
+  parts.push('&#xb7; 关键词：<span style="color:#96e6a1;">'+esc(currentQuery)+'</span>');
+  parts.push('</div>');
+
+  if (total === 0) {
+    parts.push('<div class="idle-state"><div class="emoji">&#x1F50D;</div><p>没有找到与「'+esc(currentQuery)+'」相关的结果<br>试试其他关键词？</p></div>');
+    return parts.join('\n');
+  }
+
+  // Section order
+  var order = ['cases','notes','statutes','templates','calendar','docs'];
+  var SECTION_NAMES = {notes:'笔记星',statutes:'法规星',cases:'案件星',templates:'模板星',calendar:'日历星',docs:'生成文书'};
+  var SECTION_ICONS = {notes:'&#x1F4DD;',statutes:'&#x1F4DC;',cases:'&#x2696;&#xFE0F;',templates:'&#x1F4CB;',calendar:'&#x1F4C5;',docs:'&#x1F4C4;'};
+
+  order.forEach(function(key){
+    var sec = result[key];
+    if (!sec) return;
+
+    var hits = sec.hits;
+    var hkey = key;
+
+    parts.push('<div class="section">');
+    parts.push('<div class="section-header" onclick="toggleSection(\''+key+'\')">');
+    parts.push('<span class="sec-icon">'+SECTION_ICONS[key]+'</span>');
+    parts.push('<span class="sec-name">'+SECTION_NAMES[key]+'</span>');
+    parts.push('<span class="sec-count">'+hits.length+' 条</span>');
+    parts.push('<span class="sec-arrow" id="arrow-'+key+'">&#x25BC;</span>');
+    parts.push('</div>');
+
+    parts.push('<div id="sec-'+key+'">');
+
+    hits.forEach(function(h){
+      var tagClass = key;
+      parts.push('<div class="result-item" onclick="showDetail(\''+key+'\',\''+esc(String(h.index))+'\')">');
+      parts.push('<div class="ri-title">');
+      parts.push('<span class="ri-tag '+tagClass+'">'+SECTION_NAMES[key]+'</span>');
+      parts.push(esc(h.title));
+      parts.push('</div>');
+
+      if (h.preview) {
+        parts.push('<div class="ri-preview">'+highlight(esc(h.preview), esc(currentQuery))+'</div>');
+      }
+
+      parts.push('<div class="ri-meta">');
+      parts.push('<span>匹配字段：'+h.matchField+'</span>');
+      if (key==='calendar' && h.raw.date) parts.push('<span>&#x1F4C5; '+h.raw.date+'</span>');
+      if (key==='cases' && h.raw.status) parts.push('<span>'+h.raw.status+'</span>');
+      parts.push('</div>');
+
+      parts.push('</div>');
+    });
+
+    parts.push('</div></div>');
+  });
+
+  return parts.join('\n');
+}
+
+function highlight(text, keyword) {
+  if (!keyword) return text;
+  var re = new RegExp('(' + keyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+  return text.replace(re, '<span style="color:#96e6a1;font-weight:600;">$1</span>');
+}
+
+// ============================================================
+// Section collapse
+// ============================================================
+var sectionOpen = {};
+
+function toggleSection(key) {
+  var el = document.getElementById('sec-'+key);
+  var arrow = document.getElementById('arrow-'+key);
+  if (!el) return;
+  if (el.style.display === 'none') {
+    el.style.display = '';
+    if (arrow) arrow.className = 'sec-arrow open';
+  } else {
+    el.style.display = 'none';
+    if (arrow) arrow.className = 'sec-arrow';
+  }
+}
+
+// ============================================================
+// Search actions
+// ============================================================
+
+function doSearch() {
+  var inp = document.getElementById('searchInput');
+  if (inp) currentQuery = inp.value;
+  currentQuery = currentQuery.trim();
+  if (currentQuery) addHistory(currentQuery);
+  hideSuggestions();
+  render();
+}
+
+function clearSearch() {
+  currentQuery = '';
+  render();
+}
+
+function toggleFilter(key) {
+  var idx = activeFilters.indexOf(key);
+  if (idx >= 0) { activeFilters.splice(idx, 1); }
+  else { activeFilters.push(key); }
+  render();
+}
+
+// ============================================================
+// Suggestions
+// ============================================================
+function updateSuggestions() {
+  var inp = document.getElementById('searchInput');
+  if (!inp) return;
+  var val = inp.value.trim();
+  var box = document.getElementById('suggBox');
+  if (!box) return;
+
+  if (!val) { box.classList.remove('show'); showingSuggestions = false; return; }
+
+  var hist = getHistory();
+  var matches = [];
+  hist.forEach(function(h){
+    if (h.toLowerCase().indexOf(val.toLowerCase()) >= 0 && h !== val) matches.push(h);
+  });
+
+  if (matches.length === 0) { box.classList.remove('show'); showingSuggestions = false; return; }
+
+  var html = '<div class="sugg-head">&#x1F4C4; 搜索记录</div>';
+  matches.slice(0, 5).forEach(function(h){
+    html += '<div class="sugg-item" onclick="suggestionClick(\''+esc(h)+'\')">';
+    html += '<span class="sugg-icon">&#x1F50D;</span>'+esc(h);
+    html += '</div>';
+  });
+  box.innerHTML = html;
+  box.classList.add('show');
+  showingSuggestions = true;
+}
+
+function hideSuggestions() {
+  var box = document.getElementById('suggBox');
+  if (box) { box.classList.remove('show'); }
+  showingSuggestions = false;
+}
+
+function suggestionClick(q) {
+  currentQuery = q;
+  render();
+  doSearch();
+}
+
+// Close suggestions on outside click
+document.addEventListener('click', function(e){
+  if (showingSuggestions && !e.target.closest('.search-box')) {
+    hideSuggestions();
+  }
+});
+
+// ============================================================
+// Show detail overlay
+// ============================================================
+function showDetail(planetKey, idxStr) {
+  var idx = parseInt(idxStr);
+  var data = loadAllData();
+  var items = data[planetKey] || [];
+  var item = items[idx] || data[planetKey][idx];
+  if (!item) { alert('找不到该项目'); return; }
+
+  var SECTION_NAMES = {notes:'笔记星',statutes:'法规星',cases:'案件星',templates:'模板星',calendar:'日历星',docs:'生成文书'};
+  var SECTION_ICONS = {notes:'&#x1F4DD;',statutes:'&#x1F4DC;',cases:'&#x2696;&#xFE0F;',templates:'&#x1F4CB;',calendar:'&#x1F4C5;',docs:'&#x1F4C4;'};
+
+  var title = '';
+  var parts = [];
+  parts.push('<div class="panel-title">'+SECTION_ICONS[planetKey]+' '+SECTION_NAMES[planetKey]+'</div>');
+
+  // Determine fields to show
+  var fields = [];
+  if (planetKey === 'notes') {
+    title = item.title || '无标题';
+    parts.push('<div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">'+esc(title)+'</div>');
+    if (item.tags && item.tags.length) parts.push('<div>'+item.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join('')+'</div>');
+    if (item.content) parts.push('<div class="field" style="margin-top:8px;"><div class="field-label">内容</div><div class="field-value">'+esc(item.content).replace(/\n/g,'<br>')+'</div></div>');
+    if (item.time) parts.push('<div class="field"><div class="field-label">时间</div><div class="field-value">'+esc(item.time)+'</div></div>');
+  } else if (planetKey === 'statutes') {
+    title = item.name || '无标题';
+    parts.push('<div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">'+esc(title)+'</div>');
+    if (item.category) parts.push('<div class="field"><div class="field-label">分类</div><div class="field-value">'+esc(item.category)+'</div></div>');
+    if (item.promulgator) parts.push('<div class="field"><div class="field-label">发布机关</div><div class="field-value">'+esc(item.promulgator)+'</div></div>');
+    if (item.url) parts.push('<div class="field"><div class="field-label">链接</div><div class="field-value"><a href="'+esc(item.url)+'" target="_blank">'+esc(item.url)+'</a></div></div>');
+    if (item.note) parts.push('<div class="field"><div class="field-label">要点批注</div><div class="field-value">'+esc(item.note).replace(/\n/g,'<br>')+'</div></div>');
+  } else if (planetKey === 'cases') {
+    title = item.title || item.cause || '案件';
+    parts.push('<div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">'+esc(title)+'</div>');
+    if (item.party1) parts.push('<div class="field"><div class="field-label">当事人/委托人</div><div class="field-value">'+esc(item.party1)+'</div></div>');
+    if (item.party2) parts.push('<div class="field"><div class="field-label">相对方</div><div class="field-value">'+esc(item.party2)+'</div></div>');
+    if (item.court) parts.push('<div class="field"><div class="field-label">受理法院</div><div class="field-value">'+esc(item.court)+'</div></div>');
+    if (item.cause) parts.push('<div class="field"><div class="field-label">案由</div><div class="field-value">'+esc(item.cause)+'</div></div>');
+    if (item.caseNo) parts.push('<div class="field"><div class="field-label">案号</div><div class="field-value">'+esc(item.caseNo)+'</div></div>');
+    if (item.status) parts.push('<div class="field"><div class="field-label">状态</div><div class="field-value">'+esc(item.status)+'</div></div>');
+    if (item.nextDate) parts.push('<div class="field"><div class="field-label">下个节点</div><div class="field-value">'+esc(item.nextDate)+'</div></div>');
+    if (item.note) parts.push('<div class="field"><div class="field-label">备注</div><div class="field-value">'+esc(item.note).replace(/\n/g,'<br>')+'</div></div>');
+  } else if (planetKey === 'templates') {
+    title = item.name || '模板';
+    parts.push('<div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">'+esc(title)+'</div>');
+    if (item.desc) parts.push('<div class="field"><div class="field-label">说明</div><div class="field-value">'+esc(item.desc)+'</div></div>');
+    if (item.content) parts.push('<div class="field"><div class="field-label">模板内容</div><div class="field-value" style="font-family:monospace;font-size:0.8rem;">'+esc(item.content).replace(/\n/g,'<br>')+'</div></div>');
+  } else if (planetKey === 'calendar') {
+    title = item.title || '日程';
+    parts.push('<div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">'+esc(title)+'</div>');
+    if (item.date) parts.push('<div class="field"><div class="field-label">日期</div><div class="field-value">'+esc(item.date)+'</div></div>');
+    if (item.type) {
+      var typeLabels = {court:'开庭',submit:'提交期限',meeting:'会议',deadline:'法定期限',other:'其他'};
+      parts.push('<div class="field"><div class="field-label">类型</div><div class="field-value">'+esc(typeLabels[item.type]||item.type)+'</div></div>');
+    }
+    if (item.note) parts.push('<div class="field"><div class="field-label">备注</div><div class="field-value">'+esc(item.note).replace(/\n/g,'<br>')+'</div></div>');
+  } else if (planetKey === 'docs') {
+    title = item.title || '文书';
+    parts.push('<div style="font-size:1.1rem;font-weight:700;margin-bottom:10px;">'+esc(title)+'</div>');
+    if (item.createdAt) parts.push('<div class="field"><div class="field-label">生成时间</div><div class="field-value">'+esc(item.createdAt)+'</div></div>');
+    if (item.content) parts.push('<div class="field"><div class="field-label">文书内容</div><div class="field-value" style="background:rgba(0,0,0,0.15);padding:12px;border-radius:10px;font-size:0.8rem;line-height:1.6;white-space:pre-wrap;">'+esc(item.content).replace(/\n/g,'<br>')+'</div></div>');
+  }
+
+  // Quick nav buttons
+  parts.push('<div class="actions">');
+  var navMap = {notes:'notes',statutes:'statutes',cases:'cases',templates:'templates',calendar:'calendar',docs:null};
+  if (navMap[planetKey]) {
+    var urlMap = {notes:'notes.html',statutes:'statutes.html',cases:'cases.html',templates:'templates.html',calendar:'calendar.html'};
+    parts.push('<button class="btn-link" onclick="openPlanet(\''+urlMap[planetKey]+'\')">&#x2197; 前往'+SECTION_NAMES[planetKey]+'</button>');
+  }
+  parts.push('<button class="btn-s" onclick="closeOverlay()">&#x2716; 关闭</button>');
+  parts.push('</div>');
+
+  panelBody.innerHTML = parts.join('\n');
+  overlay.classList.add('active');
+}
+
+function openPlanet(url) {
+  window.location.href = url;
+}
+
+// ============================================================
+// Overlay
+// ============================================================
+var overlay=document.getElementById('overlay');
+var panelBody=document.getElementById('panelBody');
+
+function openOverlay(html){panelBody.innerHTML=html;overlay.classList.add('active');}
+function closeOverlay(){overlay.classList.remove('active');}
+overlay.addEventListener('click',function(e){if(e.target===overlay)closeOverlay();});
+
+// ============================================================
+// Init
+// ============================================================
+render();
+// ===== Auth check =====
+(function(){try{var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');if(!cur||!cur.username){window.location.href="../login.html";}}catch(e){window.location.href="../login.html";}})();
+</script>
+</body>
+</html>

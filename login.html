@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>豆法星球 · 登录</title>
+<style>
+@import url('https://fonts.loli.net/css2?family=ZCOOL+QingKe+HuangYou&amp;family=Ma+Shan+Zheng&amp;display=swap');
+@font-face{font-family:'Ma Shan Zheng';src:local('STKaiti'),local('KaiTi'),local('PingFang SC');unicode-range:U+4E00-9FFF;}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  background:radial-gradient(ellipse at 50% 20%,#0f1729 0%,#080b16 100%);
+  color:#d0daf0;min-height:100vh;overflow:hidden;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+#starfield{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;opacity:0.12;filter:blur(60px);animation:orb-drift 20s ease-in-out infinite;}
+.orb-1{width:400px;height:400px;background:#f6d365;top:-100px;right:5%;}
+.orb-2{width:350px;height:350px;background:#f093fb;bottom:-80px;left:5%;animation-delay:-7s;}
+.orb-3{width:300px;height:300px;background:#7ac7c4;top:50%;right:-100px;animation-delay:-14s;}
+@keyframes orb-drift{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(30px,-40px) scale(1.1);}66%{transform:translate(-20px,30px) scale(0.95);}}
+
+.floating-label{position:fixed;z-index:1;pointer-events:none;font-size:0.6rem;color:rgba(150,230,161,0.04);letter-spacing:8px;animation:float-label 30s linear infinite;white-space:nowrap;}
+@keyframes float-label{0%{transform:translateY(0) rotate(0deg);opacity:0.03;}50%{opacity:0.07;}100%{transform:translateY(-200px) rotate(5deg);opacity:0.01;}}
+
+/* ===== Login Card ===== */
+.login-container{
+  position:relative;z-index:20;width:100%;max-width:400px;padding:0 20px;
+}
+.login-card{
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+  border-radius:24px;padding:40px 32px 32px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+.logo-text{
+  font-family:"Ma Shan Zheng","STKaiti","KaiTi","PingFang SC",cursive;
+  font-size:2rem;font-weight:400;letter-spacing:4px;
+  background:linear-gradient(135deg,#f6d365 0%,#fda085 40%,#f093fb 70%,#d4fc79 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% 200%;animation:gradient-shift 6s ease-in-out infinite;
+}
+@keyframes gradient-shift{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.logo-sub{font-family:"Ma Shan Zheng",cursive;font-size:0.8rem;color:#2a3a5a;letter-spacing:6px;margin-top:0;}
+
+/* ===== Tab ===== */
+.tab-bar{display:flex;margin:28px 0 20px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,0.04);}
+.tab{flex:1;padding:10px;font-size:0.9rem;cursor:pointer;border:none;background:transparent;color:#5a6a8a;transition:all 0.3s;letter-spacing:2px;}
+.tab.active{background:linear-gradient(135deg,rgba(246,211,101,0.2),rgba(253,160,133,0.15));color:#e0eaf0;}
+
+/* ===== Form ===== */
+.form-group{margin-bottom:16px;text-align:left;}
+.form-group label{display:block;font-size:0.75rem;color:#5a7a9a;margin-bottom:6px;letter-spacing:1px;}
+.form-input{
+  width:100%;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);
+  background:rgba(255,255,255,0.04);color:#d0daf0;font-size:0.95rem;
+  outline:none;transition:border-color 0.3s;font-family:inherit;
+}
+.form-input:focus{border-color:rgba(246,211,101,0.3);}
+.form-input::placeholder{color:#3a4a6a;}
+
+/* Account type picker */
+.type-picker{display:flex;gap:10px;margin-bottom:4px;}
+.type-btn{
+  flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.02);color:#6a7a9a;cursor:pointer;
+  text-align:center;transition:all 0.3s;font-size:0.85rem;letter-spacing:1px;
+}
+.type-btn:hover{border-color:rgba(255,255,255,0.12);}
+.type-btn.active{background:rgba(246,211,101,0.1);border-color:rgba(246,211,101,0.2);color:#f6d365;}
+.type-btn .icon{font-size:1.2rem;display:block;margin-bottom:4px;}
+
+.submit-btn{
+  width:100%;padding:14px;border:none;border-radius:14px;margin-top:8px;
+  font-size:1rem;font-weight:600;letter-spacing:3px;cursor:pointer;font-family:inherit;
+  background:linear-gradient(135deg,#f6d365,#fda085);
+  color:#0f1729;transition:all 0.3s;box-shadow:0 4px 20px rgba(246,211,101,0.15);
+}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(246,211,101,0.25);}
+.submit-btn:active{transform:translateY(0);}
+
+/* ===== Tabs: register adds type-picker ===== */
+#registerForm .type-picker{display:flex;}
+#loginForm .type-picker{display:none;}
+
+/* ===== Messages ===== */
+.msg{font-size:0.75rem;color:#ee9ca7;margin-top:10px;min-height:1.2em;letter-spacing:1px;}
+.msg.success{color:#7ac7c4;}
+
+.divider{color:#2a3a5a;font-size:0.7rem;letter-spacing:2px;margin:14px 0 10px;}
+
+@media(max-width:420px){
+  .login-card{padding:28px 20px 24px;}
+  .logo-text{font-size:1.6rem;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="floating-label" style="top:20%;left:5%;">合同 诉讼 代理 证据 上诉</div>
+<div class="floating-label" style="bottom:25%;right:8%;animation-delay:-10s;">调解 仲裁 执行 答辩 举证</div>
+
+<div class="login-container">
+  <div class="login-card">
+    <div class="logo-text">&#x1F31F; 豆法星球</div>
+    <div class="logo-sub">Doufa · Planet</div>
+
+    <div class="tab-bar">
+      <button class="tab active" onclick="switchTab('login')">登录</button>
+      <button class="tab" onclick="switchTab('register')">注册</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>用户名</label>
+        <input class="form-input" id="loginUser" type="text" placeholder="输入用户名" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input class="form-input" id="loginPass" type="password" placeholder="输入密码" autocomplete="current-password" required>
+      </div>
+      <div class="type-picker" style="display:none;"></div>
+      <button class="submit-btn" type="submit">登 录</button>
+      <div class="msg" id="loginMsg"></div>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" onsubmit="handleRegister(event)" style="display:none;">
+      <div class="form-group">
+        <label>用户名</label>
+        <input class="form-input" id="regUser" type="text" placeholder="1-20个字符，支持文字和表情" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input class="form-input" id="regPass" type="password" placeholder="至少6位" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label>确认密码</label>
+        <input class="form-input" id="regPass2" type="password" placeholder="再次输入密码" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label>账户类型</label>
+        <div class="type-picker">
+          <div class="type-btn active" data-type="personal" onclick="pickType(this)">
+            <span class="icon">&#x1F464;</span>
+            个人账户
+          </div>
+          <div class="type-btn" data-type="team" onclick="pickType(this)">
+            <span class="icon">&#x1F465;</span>
+            团队账户
+          </div>
+        </div>
+      </div>
+      <button class="submit-btn" type="submit">注 册</button>
+      <div class="msg" id="regMsg"></div>
+    </form>
+
+    <div class="divider">&#x2726; &#x2726; &#x2726;</div>
+    <div style="font-size:0.6rem;color:#2a3a5a;letter-spacing:2px;">
+      第一次使用？点击「注册」创建账号
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Starfield =====
+(function(){var c=document.getElementById('starfield'),ctx=c.getContext('2d');var s=[];function r(){c.width=innerWidth;c.height=innerHeight;s=Array.from({length:300},function(){return{x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.2,a:Math.random()*0.7+0.2,sp:Math.random()*0.2+0.02};});}function d(){ctx.clearRect(0,0,c.width,c.height);s.forEach(function(t){t.y+=t.sp;if(t.y>c.height){t.y=0;t.x=Math.random()*c.width}ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,Math.PI*2);ctx.fillStyle='rgba(200,220,255,'+t.a+')';ctx.fill()});requestAnimationFrame(d)}addEventListener('resize',r);r();d()})();
+
+// ===== Tab switching =====
+function switchTab(tab){
+  if(tab==='login'){
+    document.getElementById('loginForm').style.display='';
+    document.getElementById('registerForm').style.display='none';
+    document.querySelectorAll('.tab')[0].classList.add('active');
+    document.querySelectorAll('.tab')[1].classList.remove('active');
+  }else{
+    document.getElementById('loginForm').style.display='none';
+    document.getElementById('registerForm').style.display='';
+    document.querySelectorAll('.tab')[1].classList.add('active');
+    document.querySelectorAll('.tab')[0].classList.remove('active');
+  }
+}
+
+// ===== Type picker =====
+function pickType(el){
+  el.parentElement.querySelectorAll('.type-btn').forEach(function(b){b.classList.remove('active');});
+  el.classList.add('active');
+}
+
+// ===== User DB helpers =====
+function getUsers(){try{return JSON.parse(localStorage.getItem('doufa_users')||'[]')}catch(e){return []}}
+function saveUsers(u){localStorage.setItem('doufa_users',JSON.stringify(u))}
+function getSessions(){try{return JSON.parse(localStorage.getItem('doufa_sessions')||'{}')}catch(e){return {}}}
+
+// ===== Simple hash via SubtleCrypto =====
+async function hashPass(pass){
+  var enc=new TextEncoder().encode(pass);
+  var buf=await crypto.subtle.digest('SHA-256',enc);
+  return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+}
+
+// ===== Generate session ID =====
+function genSessionId(){
+  return 'sess_'+Date.now()+'_'+Math.random().toString(36).substring(2,10);
+}
+
+// ===== Login =====
+async function handleLogin(e){
+  e.preventDefault();
+  var msg=document.getElementById('loginMsg');
+  var user=document.getElementById('loginUser').value.trim();
+  var pass=document.getElementById('loginPass').value;
+  if(!user||!pass){msg.textContent='请填写用户名和密码';return;}
+
+  var users=getUsers();
+  var found=users.find(function(u){return u.username===user});
+  if(!found){msg.textContent='用户不存在';return;}
+
+  var h=await hashPass(pass);
+  if(h!==found.passwordHash){msg.textContent='密码错误';return;}
+
+  // Check session limits
+  var sessions=getSessions();
+  var existingIds=found.sessions||[];
+  // Clean stale sessions
+  existingIds=existingIds.filter(function(sid){return sessions[sid]});
+  found.sessions=existingIds;
+
+  if(found.type==='personal' && existingIds.length>=1){
+    // Kick old session
+    var oldId=existingIds[0];
+    delete sessions[oldId];
+    found.sessions=[];
+  }
+
+  // Create new session
+  var sid=genSessionId();
+  sessions[sid]={userId:found.id,loginTime:Date.now()};
+  found.sessions.push(sid);
+  saveUsers(users);
+
+  // Save current session
+  localStorage.setItem('doufa_current_session',JSON.stringify({sessionId:sid,userId:found.id,username:found.username,type:found.type}));
+  localStorage.setItem('doufa_current_user',found.username);
+
+  msg.className='msg success';
+  msg.textContent='登录成功！正在跳转...';
+  setTimeout(function(){window.location.href='index.html';},500);
+}
+
+// ===== Register =====
+async function handleRegister(e){
+  e.preventDefault();
+  var msg=document.getElementById('regMsg');
+  var user=document.getElementById('regUser').value.trim();
+  var pass=document.getElementById('regPass').value;
+  var pass2=document.getElementById('regPass2').value;
+
+  if(!user||user.length<1||user.length>20){msg.textContent='用户名需1-20个字符';return;}
+  if(pass.length<6){msg.textContent='密码至少6位';return;}
+  if(pass!==pass2){msg.textContent='两次密码不一致';return;}
+
+  var typeBtn=document.querySelector('#registerForm .type-btn.active');
+  var type=typeBtn?typeBtn.getAttribute('data-type'):'personal';
+
+  var users=getUsers();
+  if(users.find(function(u){return u.username===user})){msg.textContent='用户名已存在';return;}
+
+  var h=await hashPass(pass);
+  var newUser={
+    id:'u_'+Date.now()+'_'+Math.random().toString(36).substring(2,8),
+    username:user,
+    passwordHash:h,
+    type:type,
+    created:Date.now(),
+    lastLogin:Date.now(),
+    sessions:[]
+  };
+  users.push(newUser);
+  saveUsers(users);
+
+  msg.className='msg success';
+  msg.textContent='注册成功！请登录';
+  setTimeout(function(){switchTab('login');document.getElementById('loginUser').value=user;document.getElementById('loginMsg').textContent='';},800);
+}
+
+// ===== Auto-redirect if already logged in =====
+try{
+  var cur=JSON.parse(localStorage.getItem('doufa_current_session')||'null');
+  if(cur && cur.username){
+    window.location.href='index.html';
+  }
+}catch(e){}
+</script>
+</body>
+</html>
